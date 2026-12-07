@@ -1,0 +1,35 @@
+# Environment files and local credentials
+.env
+.env.*
+!.env.example
+!.env.*.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+!.dev.vars.*.example
+
+# Dependencies, build output, and test artifacts
+node_modules/
+dist/
+dist-ssr/
+build/
+coverage/
+*.tsbuildinfo
+*.log
+
+# Local Cloudflare and Vite state
+.wrangler/
+.dev-wrangler/
+.vite/
+
+# Operating system metadata
+.DS_Store
+
+# Local browser verification artifacts
+output/playwright/
+.playwright-cli/
+
+# Next.js static export and generated framework types
+.next/
+out/
+next-env.d.ts

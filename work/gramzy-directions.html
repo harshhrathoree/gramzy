@@ -1,0 +1,73 @@
+<style>
+#gramzy-directions .screen{position:relative;box-sizing:border-box;width:min(100%,340px);height:560px;margin:auto;padding:16px;background:var(--bg);color:var(--fg);font:600 13px system-ui;display:flex;flex-direction:column;overflow:hidden}
+#gramzy-directions .top{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px}
+#gramzy-directions .top strong{text-align:center;font:700 28px var(--display);font-variant-numeric:tabular-nums}
+#gramzy-directions .top span:last-child{text-align:right}
+#gramzy-directions .alert{align-self:end;margin-top:10px;padding:5px 8px;background:var(--slot);border-right:2px solid var(--accent);color:var(--fg)}
+#gramzy-directions .score{margin:auto 0;text-align:var(--align);color:var(--muted);padding:10px 14px}
+#gramzy-directions .score b{display:block;color:var(--fg);font:700 68px/1.05 var(--display);font-variant-numeric:tabular-nums}
+#gramzy-directions .v0 .score{background:#F5EBD8;color:#173D32;margin-inline:38px;border:1px solid #E8BE79;border-radius:4px}
+#gramzy-directions .v0 .score b{color:#173D32}
+#gramzy-directions .v1 .score{border-left:3px solid var(--accent)}
+#gramzy-directions .v2 .score b{font-size:82px;letter-spacing:-.06em}
+#gramzy-directions .v2 .top{border-bottom:4px solid var(--accent)}
+#gramzy-directions .v3 .score{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#gramzy-directions .v3 .score b{letter-spacing:-.04em}
+#gramzy-directions .bottom{display:grid;gap:8px}
+#gramzy-directions .clear{text-align:right;color:var(--muted)}
+#gramzy-directions .enter{padding:13px;text-align:center;background:var(--accent);color:var(--slot);border-radius:var(--radius);font-weight:800}
+#gramzy-directions .v1 .enter{color:#FFFFFF}
+#gramzy-directions .rack{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+#gramzy-directions .rack span{box-sizing:border-box;height:44px;display:grid;place-items:center;border-radius:var(--radius);font:700 24px var(--display)}
+#gramzy-directions .tile{background:var(--tile);color:var(--slot);border:1px solid var(--line)}
+#gramzy-directions .slot{background:var(--slot);border:1px solid var(--line)}
+#gramzy-directions .v0 .tile{border-bottom:4px solid var(--line)}
+#gramzy-directions .v2 .tile{border-bottom:4px solid var(--line);font-family:system-ui}
+#gramzy-directions .v3 .tile{border-bottom:4px solid var(--accent)}
+</style>
+<div id="gramzy-directions" class="viz-carousel viz-dotted-background" aria-label="Gramzy mobile gameplay concepts">
+  <section data-variant="Tactile board" aria-label="Tactile board" >
+    <div class="screen v0" role="img" aria-label="Tactile board concept. Shuffle and sound controls and 38 seconds remaining. Rival found a word. Personal score 2400, six words. Enter word, six construction slots and six rack positions, two vacated by selected tiles." style="--bg:#173D32;--slot:#102C24;--tile:#E8BE79;--fg:#F5EBD8;--muted:#C4D4BF;--line:#755633;--accent:#FFE39C;--display:Georgia;--align:center;--radius:6px">
+      <div class="top"><span>Shuffle</span><strong>0:38</strong><span>Sound</span></div>
+      <div class="alert">Rival found a word!</div>
+      <div class="score"><div>Your score</div><b>2,400</b><div>6 words</div></div>
+      <div class="bottom"><div class="clear">Clear</div><div class="enter">ENTER WORD</div>
+        <div class="rack"><span class="tile">A</span><span class="tile">S</span><span class="slot"></span><span class="slot"></span><span class="slot"></span><span class="slot"></span></div>
+        <div class="rack"><span class="slot"></span><span class="tile">T</span><span class="tile">E</span><span class="slot"></span><span class="tile">R</span><span class="tile">T</span></div>
+      </div>
+    </div>
+  </section>
+  <section data-variant="Swiss editorial" aria-label="Swiss editorial" hidden>
+    <div class="screen v1" role="img" aria-label="Swiss editorial concept. Shuffle and sound controls and 38 seconds remaining. Rival found a word. Personal score 2400, six words. Enter word, six construction slots and six rack positions, two vacated by selected tiles." style="--bg:#F8F8F2;--slot:#E9EAE1;--tile:#FFFFFF;--fg:#181A18;--muted:#454A43;--line:#797D73;--accent:#A32720;--display:Arial;--align:left;--radius:0px">
+      <div class="top"><span>Shuffle</span><strong>0:38</strong><span>Sound</span></div>
+      <div class="alert">Rival found a word!</div>
+      <div class="score"><div>Your score</div><b>2,400</b><div>6 words</div></div>
+      <div class="bottom"><div class="clear">Clear</div><div class="enter">ENTER WORD</div>
+        <div class="rack"><span class="tile">A</span><span class="tile">S</span><span class="slot"></span><span class="slot"></span><span class="slot"></span><span class="slot"></span></div>
+        <div class="rack"><span class="slot"></span><span class="tile">T</span><span class="tile">E</span><span class="slot"></span><span class="tile">R</span><span class="tile">T</span></div>
+      </div>
+    </div>
+  </section>
+  <section data-variant="Competitive arcade" aria-label="Competitive arcade" hidden>
+    <div class="screen v2" role="img" aria-label="Competitive arcade concept. Shuffle and sound controls and 38 seconds remaining. Rival found a word. Personal score 2400, six words. Enter word, six construction slots and six rack positions, two vacated by selected tiles." style="--bg:#192438;--slot:#101928;--tile:#D9F6FF;--fg:#F5F9FF;--muted:#B9C9E0;--line:#6A86A6;--accent:#FFB75B;--display:Arial Narrow, Arial;--align:center;--radius:3px">
+      <div class="top"><span>Shuffle</span><strong>0:38</strong><span>Sound</span></div>
+      <div class="alert">Rival found a word!</div>
+      <div class="score"><div>Your score</div><b>2,400</b><div>6 words</div></div>
+      <div class="bottom"><div class="clear">Clear</div><div class="enter">ENTER WORD</div>
+        <div class="rack"><span class="tile">A</span><span class="tile">S</span><span class="slot"></span><span class="slot"></span><span class="slot"></span><span class="slot"></span></div>
+        <div class="rack"><span class="slot"></span><span class="tile">T</span><span class="tile">E</span><span class="slot"></span><span class="tile">R</span><span class="tile">T</span></div>
+      </div>
+    </div>
+  </section>
+  <section data-variant="Letterpress" aria-label="Letterpress" hidden>
+    <div class="screen v3" role="img" aria-label="Letterpress concept. Shuffle and sound controls and 38 seconds remaining. Rival found a word. Personal score 2400, six words. Enter word, six construction slots and six rack positions, two vacated by selected tiles." style="--bg:#242C47;--slot:#151B30;--tile:#F8EED9;--fg:#F8EED9;--muted:#CDD0DE;--line:#817DA0;--accent:#FFA98F;--display:Georgia;--align:left;--radius:2px">
+      <div class="top"><span>Shuffle</span><strong>0:38</strong><span>Sound</span></div>
+      <div class="alert">Rival found a word!</div>
+      <div class="score"><div>Your score</div><b>2,400</b><div>6 words</div></div>
+      <div class="bottom"><div class="clear">Clear</div><div class="enter">ENTER WORD</div>
+        <div class="rack"><span class="tile">A</span><span class="tile">S</span><span class="slot"></span><span class="slot"></span><span class="slot"></span><span class="slot"></span></div>
+        <div class="rack"><span class="slot"></span><span class="tile">T</span><span class="tile">E</span><span class="slot"></span><span class="tile">R</span><span class="tile">T</span></div>
+      </div>
+    </div>
+  </section>
+</div>
