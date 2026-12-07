@@ -6,11 +6,13 @@ The frontend is a static Next.js App Router export. The backend architecture bel
 
 Use the Next.js App Router with React, strict TypeScript, and Tailwind CSS. The public entry and route metadata are Server Components evaluated at build time. The arena is a Client Component for state, keyboard input, Web Animations, and Web Audio. Keep configuration and reusable game operations in framework-independent TypeScript. Adopt Zustand only if shared client state warrants it.
 
-Phase 1 uses a deterministic rack and sample lexicon, with a deadline-driven local clock and a simulated rival notice. Each physical tile owns a stable ID. Online matches will make the server authoritative for word acceptance, scores, time, and outcomes.
+Local practice uses a versioned [offline lexicon](DICTIONARY.md) and generated rack signatures. The homepage only imports the shared configuration. The game route loads the lexicon into one Set for expected constant-time membership checks. Rack generation uses a seeded shuffle and a precomputed quality table. Missed words are calculated once after expiry by enumerating the permutations of the six tiles and looking each up locally.
+
+The framework-independent match functions advance idle → ready → countdown → playing → finished from supplied timestamps and enforce the deadline before awarding points. The client owns the clock, preferences, audio, and animations. Each tile has an independent ID, and each accepted word is keyed by its normalized spelling. Future online matches can use the same validation functions and dictionary version inside a Durable Object, supplying a server-owned rack, clock, and match state.
 
 ## Static export and discovery
 
-`next build` writes pre-rendered HTML and framework assets to `out/`. The public page includes instructions, canonical and social metadata, WebSite and WebApplication JSON-LD, and the only sitemap entry. The demo route sends a robots `noindex` meta directive. Crawlers can fetch that directive through the rules in `robots.txt`.
+`next build` writes pre-rendered HTML and framework assets to `out/`. The public page includes instructions, canonical and social metadata, WebSite and WebApplication JSON-LD, and the only sitemap entry. The practice route sends a robots `noindex` meta directive. Crawlers can fetch that directive through the rules in `robots.txt`.
 
 Cloudflare maps directory-style URLs to exported index files and uses the exported 404 for unmatched paths. Keep request-time SSR, Server Actions, and dynamic Route Handlers out of the static deployment. Backend services require separate approval.
 

@@ -10,3 +10,8 @@ export const POINTS: Readonly<Partial<Record<number, number>>> = {
   5: 800,
   6: 1_400,
 }
+
+export const START_COUNTDOWN_MS = 3_000
+export const URGENCY_MS = 10_000
+export const RESULT_TRANSITION_MS = 700
+export const RACK_QUALITY = { commonThree: 5, commonFour: 4, total: 22 }

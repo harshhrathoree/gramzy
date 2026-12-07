@@ -5,8 +5,8 @@ Approve each milestone before implementation. Complete the frontend milestones b
 | Milestone | Scope and exit criteria | Status |
 | --- | --- | --- |
 | 0. Project foundation | Document requirements, design constraints, architecture, milestones, and repository conventions. | Complete |
-| 1. Frontend and visual direction | Ship the approved tactile arena, interactive demo, indexable Next.js entry page, and Cloudflare static export configuration. | Ready for review |
-| 2. Local gameplay | Replace the demo validator with a production lexicon and shared game engine. Implement guest practice and verify scoring, duplicate handling, the deadline, and local match completion. | Planned |
+| 1. Frontend and visual direction | Ship the approved tactile arena, interactive demo, indexable Next.js entry page, and Cloudflare static export configuration. | Approved |
+| 2. Local gameplay | Replace the demo validator with a versioned offline lexicon and a shared game engine. Verify solo practice, scoring, duplicate handling, the deadline, and results. | Ready for review |
 | 3. Matchmaking simulation | Simulate a lobby, the human search and 10-second fallback, an identified computer rival, generic activity events, and the final results reveal. Label simulated states. | Planned |
 | 4. Authentication and persistence | Add Google sign-in, sessions, and unique case-insensitive public usernames using the approved Cloudflare backend. Verify account and username handling. | Planned |
 | 5. Real-time multiplayer | Implement authoritative matchmaking and live matches, production computer fallback, per-player payloads, and reconnect behavior. Verify deadlines and opponent-stat isolation at the network level. | Planned |

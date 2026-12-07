@@ -2,8 +2,8 @@ import type { Metadata } from 'next'
 import { Arena } from '../../Arena'
 
 export const metadata: Metadata = {
-  title: 'Local Anagrams Demo',
-  description: 'Practice building words in the Gramzy arena with a fixed six-letter rack and a simulated rival notification.',
+  title: 'Anagrams Practice',
+  description: 'Practice building words in the Gramzy arena with a fresh six-letter rack and a sixty-second timer.',
   alternates: { canonical: '/play/' },
   robots: { index: false, follow: true },
 }

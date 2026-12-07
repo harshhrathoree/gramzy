@@ -97,16 +97,6 @@ a { text-decoration: none; }
   justify-content: flex-end;
 }
 
-.rival-notice {
-  border-inline-end: 2px solid var(--color-tile);
-  background: var(--color-slot);
-  padding: 5px 9px;
-  font-size: 13px;
-  pointer-events: none;
-  animation: appear 140ms ease-out;
-}
-@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
-
 .score-area { display: grid; place-items: center; padding-block: 10px; }
 .score-panel {
   width: min(100%, 248px);
@@ -179,6 +169,57 @@ a { text-decoration: none; }
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .rival-notice { animation: none; }
+.timer-urgent { color: var(--color-action); }
+.time-track-urgent > span { background: var(--color-action); }
+
+.practice-result {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  width: min(100%, 520px);
+  margin-inline: auto;
+  padding-block: 8px 12px;
+}
+
+.practice-result h2 {
+  margin-bottom: 16px;
+  font: 400 clamp(28px, 8vw, 40px)/1.1 var(--font-serif);
+}
+
+.practice-result h2[tabindex="-1"]:focus { outline: none; }
+
+.practice-best {
+  margin: 10px 0 16px;
+  font-size: 14px;
+  color: var(--color-secondary);
+}
+
+.result-replay { width: 100%; }
+.result-highlights, .result-words, .missed-words { width: 100%; }
+.result-highlights {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 20px 0 0;
+  padding: 12px 0;
+  border-block: 1px solid var(--color-tile-edge);
+}
+.result-highlights dt { color: var(--color-secondary); font-size: 13px; }
+.result-highlights dd { margin-top: 3px; font-weight: 700; }
+.practice-result h3 { justify-self: start; margin-block: 16px 7px; font-weight: 700; }
+.result-detail { justify-self: start; color: var(--color-secondary); }
+.result-words li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 5px;
+  border-bottom: 1px solid var(--color-slot);
+}
+.result-words li span:last-child { color: var(--color-secondary); }
+.missed-words {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  color: var(--color-secondary);
+  font-size: 14px;
 }

@@ -3,63 +3,32 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { Shuffle, Volume2, VolumeX } from 'lucide-react'
 import Link from 'next/link'
-import { MATCH_DURATION_MS, MIN_WORD_LENGTH, POINTS, TILE_COUNT } from './game/config'
-import { DEMO_WORDS, RIVAL_ACTIVITY_SECONDS, TILES, shuffleAvailable, toWord } from './game/demo'
-import type { TileId } from './game/demo'
+import { MATCH_DURATION_MS, MIN_WORD_LENGTH, TILE_COUNT, URGENCY_MS } from './game/config'
+import { roundScore } from './game/match'
+import { PracticeResult } from './PracticeResult'
+import { usePractice } from './usePractice'
 
-const initialRack = TILES.map(({ id }) => id)
-const secondsInMs = 1000
+const EMPTY = [] as const
 
 export function Arena() {
-  const [round, setRound] = useState(0)
-  const [muted, setMuted] = useState(false)
-
-  return (
-    <Round
-      key={round}
-      muted={muted}
-      onToggleSound={() => setMuted((value) => !value)}
-      onReplay={() => setRound((value) => value + 1)}
-    />
-  )
-}
-
-function Round({ muted, onToggleSound, onReplay }: {
-  muted: boolean
-  onToggleSound: () => void
-  onReplay: () => void
-}) {
-  const deadline = useRef(0)
-  const [remaining, setRemaining] = useState(MATCH_DURATION_MS)
-  const [rack, setRack] = useState<TileId[]>(initialRack)
-  const [selected, setSelected] = useState<TileId[]>([])
-  const [accepted, setAccepted] = useState<string[]>([])
-  const [feedback, setFeedback] = useState('')
   const board = useRef<HTMLDivElement>(null)
+  const scoreValue = useRef<HTMLElement>(null)
   const positions = useRef(new Map<string, DOMRect>())
-  const audio = useRef<AudioContext | null>(null)
+  const [feedback, setFeedback] = useState('')
+  const { match, seconds: clockSeconds, countdown, showResult, best, newBest, muted, start, prepare, edit, submit, toggleSound } =
+    usePractice(rememberPositions)
 
-  const finished = remaining === 0
-  const canSubmit = selected.length >= MIN_WORD_LENGTH
-  const seconds = Math.ceil(remaining / secondsInMs)
+  const tiles = match.phase === 'idle' ? EMPTY : match.tiles
+  const selected = match.phase === 'idle' ? EMPTY : match.selected
+  const playing = match.phase === 'playing'
+  const finished = match.phase === 'finished'
+  const seconds = finished ? 0 : clockSeconds
+  const canSubmit = playing && selected.length >= MIN_WORD_LENGTH
+  const score = match.phase === 'idle' ? 0 : roundScore(match.accepted)
+  const count = match.phase === 'idle' ? 0 : match.accepted.size
+  const urgent = playing && seconds * 1000 <= URGENCY_MS
   const displayTime = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
-  const score = accepted.reduce((total, word) => total + (POINTS[word.length] ?? 0), 0)
-  const elapsed = (MATCH_DURATION_MS - remaining) / secondsInMs
-  const rivalActive = !finished && RIVAL_ACTIVITY_SECONDS.some((at) => elapsed >= at && elapsed < at + 2.4)
-
-  useEffect(() => {
-    deadline.current = performance.now() + MATCH_DURATION_MS
-    const interval = window.setInterval(() => {
-      const timeLeft = Math.max(0, deadline.current - performance.now())
-      setRemaining(timeLeft)
-      if (!timeLeft) window.clearInterval(interval)
-    }, 100)
-    return () => window.clearInterval(interval)
-  }, [])
-
-  useEffect(() => () => {
-    if (audio.current) void audio.current.close().catch(() => {})
-  }, [])
+  const scoreLabel = finished ? 'Time’s up!' : 'Your score'
 
   // Keep each button mounted. Animate from its previous visual position after the grid moves it.
   function rememberPositions() {
@@ -93,73 +62,37 @@ function Round({ muted, onToggleSound, onReplay }: {
       }
     }
     positions.current.clear()
-  }, [rack, selected])
+  }, [tiles, selected])
 
-  function toggleTile(id: TileId) {
-    if (performance.now() >= deadline.current) return
-    rememberPositions()
-    setSelected((current) => current.includes(id) ? current.filter((tile) => tile !== id) : [...current, id])
-    setFeedback('')
+  function changeTiles(action: 'clear' | 'shuffle' | number) {
+    if (edit(action)) setFeedback('')
   }
 
-  function clear() {
-    if (performance.now() >= deadline.current || selected.length === 0) return
-    rememberPositions()
-    setSelected([])
-    setFeedback('')
-  }
-
-  function shuffle() {
-    if (performance.now() >= deadline.current) return
-    const nextRack = shuffleAvailable(rack, selected)
-    if (nextRack === rack) return
-    rememberPositions()
-    setRack(nextRack)
-  }
-
-  async function playAcceptance() {
-    if (muted || !('AudioContext' in window)) return
-    try {
-      const context = audio.current ?? new AudioContext()
-      audio.current = context
-      if (context.state === 'suspended') await context.resume()
-      const now = context.currentTime
-      for (const [frequency, delay] of [[523, 0], [659, 0.065]] as const) {
-        const note = context.createOscillator()
-        const gain = context.createGain()
-        const start = now + delay
-        note.frequency.value = frequency
-        note.type = 'sine'
-        gain.gain.setValueAtTime(0.001, start)
-        gain.gain.exponentialRampToValueAtTime(0.075, start + 0.012)
-        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.17)
-        note.connect(gain).connect(context.destination)
-        note.start(start)
-        note.stop(start + 0.18)
-      }
-    } catch {
-      // The visible confirmation works even when audio playback is unavailable.
+  function submitSelection() {
+    const result = submit()
+    switch (result.kind) {
+      case 'accepted':
+        setFeedback(`+ ${result.points.toLocaleString('en-US')} · ${result.word}`)
+        animateFeedback(scoreValue.current, [{ transform: 'scale(1.07)' }, { transform: 'scale(1)' }])
+        break
+      case 'duplicate':
+        setFeedback('Already found.')
+        break
+      case 'invalid':
+      case 'letters':
+        setFeedback('Word not found.')
+        animateFeedback(board.current, [
+          { boxShadow: '0 0 0 2px var(--color-action)' },
+          { boxShadow: '0 0 0 2px transparent' },
+        ])
+        break
     }
   }
 
-  function submit() {
-    if (performance.now() >= deadline.current) return
-    const word = toWord(selected)
-    const points = POINTS[word.length]
-    if (!canSubmit || !points) return
-    if (accepted.includes(word)) {
-      setFeedback('You already played that word.')
-      return
-    }
-    if (!DEMO_WORDS.has(word)) {
-      setFeedback('That word is outside the demo list.')
-      return
-    }
-    rememberPositions()
-    setAccepted((current) => [...current, word])
-    setSelected([])
-    setFeedback(`+ ${points.toLocaleString('en-US')} · ${word}`)
-    void playAcceptance()
+  function animateFeedback(element: HTMLElement | null, frames: Keyframe[]) {
+    if (!element || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    for (const animation of element.getAnimations()) animation.cancel()
+    element.animate(frames, { duration: 220, easing: 'ease-out' })
   }
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
@@ -167,33 +100,30 @@ function Round({ muted, onToggleSound, onReplay }: {
     if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]')) return
 
     if (event.key === 'Enter') {
-      // Preserve native activation for navigation and controls. On a tile, Space always toggles it.
       if (event.target instanceof Element && event.target.closest('button:not([data-tile]), a')) return
-      if (!finished && canSubmit) {
+      if (canSubmit) {
         event.preventDefault()
-        submit()
+        submitSelection()
       }
-    } else if (event.key === '[' && !finished) {
+    } else if (event.key === '[' && playing) {
       event.preventDefault()
-      shuffle()
+      changeTiles('shuffle')
     } else if (event.key === 'Escape') {
-      clear()
+      changeTiles('clear')
     } else if (event.key === 'Backspace') {
       const last = selected.at(-1)
-      if (last && !finished) {
+      if (last !== undefined && playing) {
         event.preventDefault()
-        toggleTile(last)
+        changeTiles(last)
       }
-    } else if (/^[a-z]$/i.test(event.key)) {
-      const tile = rack.find((id) => !selected.includes(id) && toWord([id]) === event.key.toUpperCase())
-      if (tile) toggleTile(tile)
+    } else if (playing && /^[a-z]$/i.test(event.key)) {
+      const tile = tiles.find(({ id, letter }) => !selected.includes(id) && letter === event.key.toUpperCase())
+      if (tile) changeTiles(tile.id)
     }
   })
 
   useEffect(() => {
-    function handleKey(event: KeyboardEvent) {
-      onKey(event)
-    }
+    const handleKey = (event: KeyboardEvent) => onKey(event)
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
   }, [])
@@ -203,71 +133,92 @@ function Round({ muted, onToggleSound, onReplay }: {
       <header className="arena-header">
         <div className="brand-line">
           <h1><Link className="wordmark brand-link" href="/" aria-label="Gramzy home">Gramzy</Link></h1>
-          <span className="demo-label">Local demo</span>
-          <button className="control" type="button" onClick={onToggleSound} aria-label="Sound" aria-pressed={!muted}>
+          <span className="demo-label">Solo practice</span>
+          <button className="control" type="button" onClick={toggleSound} aria-label="Sound" aria-pressed={!muted}>
             {muted ? <VolumeX size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}
             <span>{muted ? 'Sound off' : 'Sound on'}</span>
           </button>
         </div>
         <div className="clock-line">
-          <button className="control shuffle" type="button" onClick={shuffle} disabled={finished || rack.length - selected.length < 2} aria-keyshortcuts="[" title="Shuffle ([)">
+          <button className="control shuffle" type="button" onClick={() => changeTiles('shuffle')} disabled={!playing || tiles.length - selected.length < 2} aria-keyshortcuts="[" title="Shuffle ([)">
             <Shuffle size={16} aria-hidden="true" />
             <span>Shuffle</span>
           </button>
-          <time className="timer tabular-nums" role="timer" aria-label={`${seconds} seconds remaining`} dateTime={`PT${seconds}S`}>{displayTime}</time>
-          <span className="time-track" aria-hidden="true"><span style={{ width: `${remaining / MATCH_DURATION_MS * 100}%` }} /></span>
+          <time className={`timer tabular-nums${urgent ? ' timer-urgent' : ''}`} role="timer" aria-label={`${seconds} seconds remaining`} dateTime={`PT${seconds}S`}>{displayTime}</time>
+          <span className={`time-track${urgent ? ' time-track-urgent' : ''}`} aria-hidden="true"><span style={{ width: `${seconds * 1000 / MATCH_DURATION_MS * 100}%` }} /></span>
         </div>
-        <div className="rival-line" role="status">
-          {rivalActive ? <span className="rival-notice">Rival found a word!</span> : null}
-        </div>
+        <div className="rival-line" aria-hidden="true" />
       </header>
 
-      <section className="score-area" aria-label="Your score">
-        <div className="score-panel">
-          <span>{finished ? 'Final score' : 'Your score'}</span>
-          <strong className="score-value tabular-nums">{score.toLocaleString('en-US')}</strong>
-          <span>{accepted.length} {accepted.length === 1 ? 'word' : 'words'}</span>
-        </div>
-      </section>
+      {match.phase === 'finished' && showResult ? (
+        <PracticeResult
+          key={match.id}
+          result={match.result}
+          accepted={match.accepted}
+          letters={match.signature}
+          best={best}
+          newBest={newBest}
+          onReplay={() => {
+            setFeedback('')
+            prepare()
+            start()
+          }}
+        />
+      ) : (
+        <>
+          <section className="score-area" aria-label="Your score">
+            <div className="score-panel">
+              <span>{match.phase === 'countdown' ? 'Get ready' : scoreLabel}</span>
+              <strong className="score-value tabular-nums" ref={scoreValue}>{match.phase === 'countdown' ? countdown : score.toLocaleString('en-US')}</strong>
+              <span>{count} {count === 1 ? 'word' : 'words'}</span>
+            </div>
+          </section>
 
-      <section className="play-area" aria-label="Word construction">
-        <div className="feedback-line">
-          <p role="status">{finished ? 'Time’s up.' : feedback}</p>
-          <button className="control clear" type="button" onClick={clear} disabled={finished || !selected.length}>Clear</button>
-        </div>
-        <button className="action submit" type="button" onClick={finished ? onReplay : submit} disabled={!finished && !canSubmit}>
-          {finished ? 'PLAY AGAIN' : 'ENTER WORD'}
-        </button>
-        <div className="tile-board" style={{ gridTemplateColumns: `repeat(${TILE_COUNT}, minmax(0, 1fr))` }} ref={board} role="group" aria-label="Construction row above letter rack">
-          {Array.from({ length: TILE_COUNT * 2 }, (_, position) => (
-            <span
-              key={position}
-              className="socket"
-              style={{ gridRow: Math.floor(position / TILE_COUNT) + 1, gridColumn: position % TILE_COUNT + 1 }}
-              aria-hidden="true"
-            />
-          ))}
-          {TILES.map(({ id, letter }) => {
-            const slot = selected.indexOf(id)
-            const inWord = slot !== -1
-            const position = inWord ? slot : rack.indexOf(id)
-            return (
-              <button
-                key={id}
-                data-tile={id}
-                type="button"
-                className="tile"
-                style={{ gridRow: inWord ? 1 : 2, gridColumn: position + 1 }}
-                aria-label={`${inWord ? 'Return' : 'Select'} ${letter}, ${inWord ? 'slot' : 'rack position'} ${position + 1}`}
-                disabled={finished}
-                onClick={() => toggleTile(id)}
-              >
-                {letter}
-              </button>
-            )
-          })}
-        </div>
-      </section>
+          <section className="play-area" aria-label="Word construction">
+            <div className="feedback-line">
+              <p role="status">{finished ? 'Time’s up!' : match.phase === 'countdown' ? 'Round starting…' : feedback}</p>
+              <button className="control clear" type="button" onClick={() => changeTiles('clear')} disabled={!playing || !selected.length}>Clear</button>
+            </div>
+            <button
+              className="action submit"
+              type="button"
+              onClick={match.phase === 'ready' ? start : submitSelection}
+              disabled={match.phase !== 'ready' && !canSubmit}
+            >
+              {match.phase === 'ready' || match.phase === 'idle' ? 'START ROUND' : 'ENTER WORD'}
+            </button>
+            <div className="tile-board" style={{ gridTemplateColumns: `repeat(${TILE_COUNT}, minmax(0, 1fr))` }} ref={board} role="group" aria-label="Construction row above letter rack">
+              {Array.from({ length: TILE_COUNT * 2 }, (_, position) => (
+                <span
+                  key={position}
+                  className="socket"
+                  style={{ gridRow: Math.floor(position / TILE_COUNT) + 1, gridColumn: position % TILE_COUNT + 1 }}
+                  aria-hidden="true"
+                />
+              ))}
+              {playing || finished ? [...tiles].sort((a, b) => a.id - b.id).map(({ id, letter }) => {
+                const slot = selected.indexOf(id)
+                const inWord = slot !== -1
+                const position = inWord ? slot : tiles.findIndex((tile) => tile.id === id)
+                return (
+                  <button
+                    key={id}
+                    data-tile={id}
+                    type="button"
+                    className="tile"
+                    style={{ gridRow: inWord ? 1 : 2, gridColumn: position + 1 }}
+                    aria-label={`${inWord ? 'Return' : 'Select'} ${letter}, ${inWord ? 'slot' : 'rack position'} ${position + 1}`}
+                    disabled={!playing}
+                    onClick={() => changeTiles(id)}
+                  >
+                    {letter}
+                  </button>
+                )
+              }) : null}
+            </div>
+          </section>
+        </>
+      )}
     </main>
   )
 }

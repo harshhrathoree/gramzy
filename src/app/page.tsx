@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { MATCH_DURATION_MS, MAX_WORD_LENGTH, MIN_WORD_LENGTH } from '../game/config'
 
 const title = 'Gramzy – Play Free Online Anagrams'
-const description = 'Play Gramzy’s free local anagrams demo. Build as many words as you can from six letters in sixty seconds, with a fixed practice rack and simulated rival activity.'
+const description = 'Play Gramzy’s free online anagrams game. Make as many English words as you can from six letters in sixty seconds and try to beat your practice best.'
 
 export const metadata: Metadata = {
   title,
@@ -49,11 +49,11 @@ export default function Home() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }} />
       <h1 className="wordmark entry-mark">Gramzy</h1>
       <p className="entry-line">Six letters. Sixty seconds. One winner.</p>
-      <Link className="action entry-action" href="/play/">Play the local anagrams demo</Link>
+      <Link className="action entry-action" href="/play/" prefetch={false}>Play anagrams</Link>
       <section className="entry-guide" aria-labelledby="how-to-play">
         <h2 id="how-to-play">How to play</h2>
         <p>Tap tiles to build words of {MIN_WORD_LENGTH} to {MAX_WORD_LENGTH} letters. Submit as many as you can in {MATCH_DURATION_MS / 1000} seconds. Longer words score more.</p>
-        <p>The demo uses a fixed rack and a small word list. Rival activity is simulated.</p>
+        <p>Play solo with a fresh rack each round. Your practice best is saved in this browser.</p>
       </section>
     </main>
   )
