@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { RotateCcw } from 'lucide-react'
 import { activeGuest } from './activeGuest'
 
 const RACK = [...'MATESR']
@@ -17,6 +16,14 @@ export function WordDemo({ points }: { points: number }) {
     if (!new URLSearchParams(location.search).has('home') && active) {
       location.replace(active.room ? `/play/friends/?room=${encodeURIComponent(active.room)}` : '/play/')
     }
+  }, [])
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const interval = window.setInterval(() => {
+      setPlay((value) => value + 1)
+    }, 4200)
+    return () => window.clearInterval(interval)
   }, [])
 
   return (
@@ -42,9 +49,6 @@ export function WordDemo({ points }: { points: number }) {
         </div>
         <div className="demo-points" aria-hidden="true"><strong>+{score}</strong><span>points</span></div>
       </div>
-      <button className="demo-replay" type="button" onClick={() => setPlay((value) => value + 1)}>
-        <RotateCcw size={14} aria-hidden="true" /> Replay example
-      </button>
     </figure>
   )
 }

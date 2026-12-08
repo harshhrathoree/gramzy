@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { PLAYER } from './game/matchmaking'
 import type { Matchmaking } from './game/matchmaking'
 import type { GuestIdentity } from './game/guest-protocol'
@@ -28,7 +29,10 @@ export function MatchLobby({ queue, connected, connectionLabel, onSearch, onCanc
         <>
           <h2>Ready to play?</h2>
           <p>Same letters. Same sixty seconds.</p>
-          <button className="action" type="button" onClick={onSearch} disabled={!connected}>Find a Match</button>
+          <div className="lobby-actions">
+            <button className="action" type="button" onClick={onSearch} disabled={!connected}>Find a Match</button>
+            <Link className="action friends-action" href="/play/friends/" prefetch={false}>Play with Friends</Link>
+          </div>
           {!connected && connectionLabel ? <p role="status">{connectionLabel}</p> : null}
         </>
       ) : queue.phase === 'searching' ? (
