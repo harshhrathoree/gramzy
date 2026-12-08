@@ -16,8 +16,8 @@ const EMPTY = [] as const
 export function Arena() {
   const board = useRef<HTMLDivElement>(null)
   const scoreValue = useRef<HTMLElement>(null)
-  const positions = useRef(new Map<string, DOMRect>())
-  const [feedback, setFeedback] = useState('')
+  const positions = useRef(new Map<HTMLElement, DOMRect>())
+  const [feedback, setFeedback] = useState<{ id: number; text: string; rejected: boolean } | null>(null)
   const guest = useGuestRound(rememberPositions, showValidation)
   const {
     match, seconds: clockSeconds, countdown, showResult, muted, edit, submit, toggleSound,
@@ -37,68 +37,55 @@ export function Arena() {
   const displayTime = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
   const scoreLabel = finished ? 'Time’s up!' : 'Your score'
 
-  // Keep each button mounted. Animate from its previous visual position after the grid moves it.
+  // Move the tile faces while their buttons remain tappable at their new grid positions.
   function rememberPositions() {
     positions.current.clear()
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    for (const tile of board.current?.querySelectorAll<HTMLElement>('[data-tile]') ?? []) {
-      const id = tile.dataset.tile
-      if (id) positions.current.set(id, tile.getBoundingClientRect())
+    for (const face of board.current?.querySelectorAll<HTMLElement>('.tile-face') ?? []) {
+      positions.current.set(face, face.getBoundingClientRect())
     }
   }
 
   useLayoutEffect(() => {
     if (!positions.current.size) return
-    for (const tile of board.current?.querySelectorAll<HTMLElement>('[data-tile]') ?? []) {
-      const before = positions.current.get(tile.dataset.tile ?? '')
-      if (!before) continue
-      for (const animation of tile.getAnimations()) animation.cancel()
-      const after = tile.getBoundingClientRect()
-      const x = before.left - after.left
-      const y = before.top - after.top
+    // Batch cancellations, then measurements, then animations to avoid repeated layout work.
+    for (const face of positions.current.keys()) {
+      for (const animation of face.getAnimations()) animation.cancel()
+    }
+    const moves = [...positions.current].map(([face, before]) => {
+      const after = face.getBoundingClientRect()
+      return { face, x: before.left - after.left, y: before.top - after.top }
+    })
+    for (const { face, x, y } of moves) {
+      const tile = face.parentElement
       if (x || y) {
-        const animation = tile.animate(
+        const animation = face.animate(
           [{ transform: `translate(${x}px, ${y}px)` }, { transform: 'translate(0, 0)' }],
-          { duration: 180, easing: 'cubic-bezier(.2,.75,.28,1)' },
+          { duration: 115, easing: 'cubic-bezier(.2,.75,.28,1)' },
         )
-        // A moving tile sits above the inactive sockets throughout its travel.
-        animation.onfinish = () => tile.classList.remove('moving')
-        tile.classList.add('moving')
+        animation.onfinish = () => tile?.classList.remove('moving')
+        tile?.classList.add('moving')
       } else {
-        tile.classList.remove('moving')
+        tile?.classList.remove('moving')
       }
     }
     positions.current.clear()
   }, [tiles, selected])
 
   function changeTiles(action: 'clear' | 'shuffle' | number) {
-    if (edit(action)) setFeedback('')
+    edit(action)
   }
 
   function showValidation(result: Validation) {
-    switch (result.kind) {
-      case 'accepted':
-        setFeedback(`+ ${result.points.toLocaleString('en-US')} · ${result.word}`)
-        animateFeedback(scoreValue.current, [{ transform: 'scale(1.07)' }, { transform: 'scale(1)' }])
-        break
-      case 'duplicate':
-        setFeedback('Already found.')
-        break
-      case 'invalid':
-      case 'letters':
-        setFeedback('Word not found.')
-        animateFeedback(board.current, [
-          { boxShadow: '0 0 0 2px var(--color-urgent)' },
-          { boxShadow: '0 0 0 2px transparent' },
-        ])
-        break
+    if (result.kind === 'expired' || result.kind === 'inactive') return
+    const text = result.kind === 'accepted' ? `+ ${result.points.toLocaleString('en-US')} · ${result.word}`
+      : result.kind === 'duplicate' ? 'Already found.' : 'Not in vocabulary'
+    setFeedback((previous) => ({ id: (previous?.id ?? 0) + 1, text, rejected: result.kind !== 'accepted' }))
+    const score = scoreValue.current
+    if (result.kind === 'accepted' && score && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      for (const animation of score.getAnimations()) animation.cancel()
+      score.animate([{ transform: 'scale(1.07)' }, { transform: 'scale(1)' }], { duration: 140, easing: 'ease-out' })
     }
-  }
-
-  function animateFeedback(element: HTMLElement | null, frames: Keyframe[]) {
-    if (!element || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    for (const animation of element.getAnimations()) animation.cancel()
-    element.animate(frames, { duration: 220, easing: 'ease-out' })
   }
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
@@ -138,18 +125,13 @@ export function Arena() {
     <main className="arena mx-auto w-full">
       <header className="arena-header">
         <div className="brand-line">
-          <h1><Link className="wordmark brand-link" href="/" aria-label="Gramzy home">Gramzy</Link></h1>
-          <span className="demo-label">Online match</span>
+          <h1><Link className="wordmark brand-link" href={match.phase === 'playing' || match.phase === 'countdown' ? '/?home=1' : '/'} aria-label="Gramzy home">Gramzy</Link></h1>
           <button className="control" type="button" onClick={toggleSound} aria-label="Sound" aria-pressed={!muted}>
             {muted ? <VolumeX size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}
             <span>{muted ? 'Sound off' : 'Sound on'}</span>
           </button>
         </div>
         {!inLobby ? <><div className="clock-line">
-          <button className="control shuffle" type="button" onClick={() => changeTiles('shuffle')} disabled={!playing || tiles.length - selected.length < 2} aria-keyshortcuts="[" title="Shuffle ([)">
-            <Shuffle size={16} aria-hidden="true" />
-            <span>Shuffle</span>
-          </button>
           <time className={`timer tabular-nums${urgent ? ' timer-urgent' : ''}`} role="timer" aria-label={`${seconds} seconds remaining`} dateTime={`PT${seconds}S`}>{displayTime}</time>
           <span className={`time-track${urgent ? ' time-track-urgent' : ''}`} aria-hidden="true"><span style={{ width: `${seconds * 1000 / MATCH_DURATION_MS * 100}%` }} /></span>
         </div>
@@ -162,7 +144,7 @@ export function Arena() {
       {inLobby ? (
         <MatchLobby
           queue={queue} connected={guest.connected} connectionLabel={guest.connectionLabel}
-          onSearch={() => { setFeedback(''); search() }} onCancel={cancel}
+          onSearch={() => { setFeedback(null); search() }} onCancel={cancel}
         />
       ) : match.phase === 'finished' && showResult && rivalResult ? (
         <CompetitiveResult
@@ -171,7 +153,7 @@ export function Arena() {
           rival={rivalResult.match}
           outcome={rivalResult.outcome}
           opponent={opponent ?? COMPUTER}
-          onReplay={() => { setFeedback(''); replay() }}
+          onReplay={() => { setFeedback(null); replay() }}
           onLobby={returnToLobby}
         />
       ) : (
@@ -185,8 +167,20 @@ export function Arena() {
           </section>
 
           <section className="play-area" aria-label="Word construction">
-            <div className="feedback-line">
-              <p role="status">{finished ? 'Time’s up!' : !guest.connected ? guest.connectionLabel : match.phase === 'countdown' ? 'Round starting…' : feedback}</p>
+            <div className="word-feedback" role="status">
+              {!guest.connected && !finished ? <span className="connection-note">{guest.connectionLabel}</span> : null}
+              {playing && guest.connected && feedback ? (
+                <span key={feedback.id} className={`word-toast${feedback.rejected ? ' word-toast-rejected' : ''}`}
+                  onAnimationEnd={() => setFeedback((current) => current === feedback ? null : current)}>
+                  {feedback.text}
+                </span>
+              ) : null}
+            </div>
+            <div className="rack-controls">
+              <button className="control" type="button" onClick={() => changeTiles('shuffle')} disabled={!playing || tiles.length - selected.length < 2} aria-keyshortcuts="[" title="Shuffle ([)">
+                <Shuffle size={16} aria-hidden="true" />
+                Shuffle
+              </button>
               <button className="control clear" type="button" onClick={() => changeTiles('clear')} disabled={!playing || !selected.length}>Clear</button>
             </div>
             <button
@@ -195,7 +189,7 @@ export function Arena() {
               onClick={submit}
               disabled={!canSubmit}
             >
-              Enter word
+              {playing && guest.pending ? 'Checking…' : 'Enter word'}
             </button>
             <div className="tile-board" style={{ gridTemplateColumns: `repeat(${TILE_COUNT}, minmax(0, 1fr))` }} ref={board} role="group" aria-label="Construction row above letter rack">
               {Array.from({ length: TILE_COUNT * 2 }, (_, position) => (
@@ -221,7 +215,7 @@ export function Arena() {
                     disabled={!playing}
                     onClick={() => changeTiles(id)}
                   >
-                    {letter}
+                    <span className="tile-face">{letter}</span>
                   </button>
                 )
               }) : null}

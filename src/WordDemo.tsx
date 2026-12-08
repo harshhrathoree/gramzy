@@ -1,8 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { RotateCcw } from 'lucide-react'
+import { activeGuestToken } from './activeGuest'
 
 const RACK = [...'MATESR']
 const WORD = [...'STREAM']
@@ -10,6 +11,12 @@ const WORD = [...'STREAM']
 export function WordDemo({ points }: { points: number }) {
   const [play, setPlay] = useState(0)
   const score = points.toLocaleString('en-US')
+
+  useEffect(() => {
+    if (!new URLSearchParams(location.search).has('home') && activeGuestToken()) {
+      location.replace('/online/')
+    }
+  }, [])
 
   return (
     <figure className="word-demo">
@@ -25,7 +32,7 @@ export function WordDemo({ points }: { points: number }) {
               style={{
                 gridColumn: column + 1,
                 '--travel': RACK.indexOf(letter) - column,
-                animationDelay: `${420 + column * 145}ms`,
+                animationDelay: `${100 + column * 65}ms`,
               } as CSSProperties}
             >
               {letter}

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import type { Outcome } from './game/competitive'
 import type { CompletedMatch } from './game/computer'
 import type { GuestIdentity } from './game/guest-protocol'
-import { findMissedWords } from './game/dictionary'
 import { PlayerIdentity } from './MatchLobby'
 function WordList({ words }: { words: CompletedMatch['accepted'] }) {
   return words.size ? (
@@ -25,13 +24,21 @@ export function CompetitiveResult({ player, rival, outcome, opponent, onReplay, 
   onLobby: () => void
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
-  const [missed] = useState(() => findMissedWords(player.signature, player.accepted))
+  const [missed, setMissed] = useState<string[]>([])
   const difference = Math.abs(player.result.score - rival.result.score).toLocaleString('en-US')
   const margin = outcome === 'draw' ? 'Scores tied' : `${outcome === 'victory' ? 'Won' : 'Lost'} by ${difference} ${difference === '1' ? 'point' : 'points'}`
 
   useEffect(() => {
     heading.current?.focus()
   }, [])
+
+  useEffect(() => {
+    let mounted = true
+    void import('./game/dictionary').then(({ findMissedWords }) => {
+      if (mounted) setMissed(findMissedWords(player.signature, player.accepted))
+    }).catch(() => { /* The score and accepted words are already available. */ })
+    return () => { mounted = false }
+  }, [player.signature, player.accepted])
 
   return (
     <section className="competitive-result" aria-labelledby="competition-result">

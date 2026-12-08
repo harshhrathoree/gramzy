@@ -3,18 +3,20 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { RoundAudio } from './game/audio'
 import { decideOutcome } from './game/competitive'
-import { MATCH_DURATION_MS, RESULT_TRANSITION_MS, START_COUNTDOWN_MS } from './game/config'
+import { MATCH_DURATION_MS, MIN_WORD_LENGTH, RESULT_TRANSITION_MS, START_COUNTDOWN_MS } from './game/config'
 import type { ClientMessage, GuestIdentity, ServerMessage } from './game/guest-protocol'
 import { advanceMatch, editTiles, IDLE, remainingTime } from './game/match'
 import type { Match } from './game/match'
 import { ACTIVITY_MS, LOBBY } from './game/matchmaking'
 import type { Matchmaking } from './game/matchmaking'
 import type { Validation } from './game/validation'
+import { activeGuestToken, forgetActiveGuest, rememberActiveGuest } from './activeGuest'
 
 const SESSION_KEY = 'gramzy.guest-session.v1'
 const SOUND_KEY = 'gramzy.sound'
 
 type GuestResult = { match: Extract<Match, { phase: 'finished' }>; outcome: ReturnType<typeof decideOutcome> }
+type WordRequest = { id: string; submitted: readonly number[]; nextDraft: readonly number[] }
 
 function readStorage(kind: 'session' | 'local', key: string) {
   try { return window[kind === 'session' ? 'sessionStorage' : 'localStorage'].getItem(key) ?? undefined } catch { return undefined }
@@ -29,7 +31,7 @@ export function useGuestRound(
 ) {
   const [match, setMatch] = useState<Match>(IDLE)
   const current = useRef<Match>(IDLE)
-  const [queue, setQueue] = useState<Matchmaking>(LOBBY)
+  const [queue, setQueue] = useState<Matchmaking>({ phase: 'searching' })
   const [opponent, setOpponent] = useState<GuestIdentity | undefined>()
   const [seconds, setSeconds] = useState(MATCH_DURATION_MS / 1000)
   const [countdown, setCountdown] = useState(0)
@@ -46,12 +48,13 @@ export function useGuestRound(
   const activityUntil = useRef(0)
   const clockOffset = useRef(0)
   const socket = useRef<WebSocket | null>(null)
-  const request = useRef<string | null>(null)
+  const request = useRef<WordRequest | null>(null)
   const sequence = useRef(0)
   const audio = useRef<RoundAudio | null>(null)
   const lastCountdown = useRef(0)
   const lastFinalCue = useRef(0)
   const sessionToken = useRef<string | undefined>(undefined)
+  const findOnEntry = useRef(false)
   const queueIntro = useRef(false)
 
   function update(next: Match) {
@@ -81,6 +84,14 @@ export function useGuestRound(
     lastCountdown.current = 0
     lastFinalCue.current = 0
   }
+
+  const restoreWord = useEffectEvent((pendingWord: WordRequest) => {
+    const active = current.current
+    if (active.phase === 'playing' && active.selected === pendingWord.nextDraft) {
+      rememberPositions()
+      update({ ...active, selected: pendingWord.submitted })
+    }
+  })
 
   function syncClock(now: number) {
     const next = advanceMatch(current.current, now)
@@ -127,19 +138,19 @@ export function useGuestRound(
 
   const onMessage = useEffectEvent((message: ServerMessage) => {
     if (message.type === 'SESSION') {
+      if (sessionToken.current !== message.token) forgetActiveGuest(sessionToken.current)
       sessionToken.current = message.token
       saveStorage('session', SESSION_KEY, message.token)
-      setConnected(true)
-      setConnectionLabel('')
-      const url = new URL(window.location.href)
-      if (url.searchParams.get('find') === '1') {
-        url.searchParams.delete('find')
-        window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash)
-        send({ type: 'JOIN' })
-      }
       return
     }
+    if (message.type === 'IDLE' || message.type === 'SEARCHING' || message.type === 'MATCH' || message.type === 'RESULT') {
+      setConnected(true)
+      setConnectionLabel('')
+      if (message.type !== 'IDLE') clearEntryIntent()
+    }
     if (message.type === 'IDLE') {
+      forgetActiveGuest(sessionToken.current)
+      if (findOnEntry.current && send({ type: 'JOIN' })) return
       resetRound()
       setQueue(LOBBY)
       return
@@ -151,6 +162,7 @@ export function useGuestRound(
       return
     }
     if (message.type === 'MATCH') {
+      if (sessionToken.current) rememberActiveGuest(sessionToken.current, message.deadline - message.now)
       const previous = current.current
       const same = previous.phase !== 'idle' && previous.id === message.matchId
       if (!same) resetRound()
@@ -172,6 +184,7 @@ export function useGuestRound(
       return
     }
     if (message.type === 'RESULT') {
+      forgetActiveGuest(sessionToken.current)
       const { matchId, opponent, startsAt, deadline, tiles } = message
       const previous = current.current
       if (previous.phase !== 'idle' && previous.id !== matchId) return
@@ -202,18 +215,18 @@ export function useGuestRound(
       return
     }
 
-    if (request.current !== message.requestId) return
+    const pendingWord = request.current
+    if (pendingWord?.id !== message.requestId) return
     request.current = null
     setPending(false)
     const { validation } = message
     if (validation.kind === 'accepted') {
-      rememberPositions()
       const accepted = new Map(active.accepted)
       accepted.set(validation.word, validation)
-      update({ ...active, accepted, selected: [] })
+      update({ ...active, accepted })
       audio.current?.play('accepted')
-    } else if (validation.kind === 'duplicate' || validation.kind === 'invalid') {
-      audio.current?.play(validation.kind)
+    } else if (validation.kind !== 'inactive' && validation.kind !== 'expired') {
+      audio.current?.play(validation.kind === 'duplicate' ? 'duplicate' : 'invalid')
     }
     onValidation(validation)
   })
@@ -235,7 +248,8 @@ export function useGuestRound(
     let closed = false
     let retry: number | undefined
     let delay = 500
-    sessionToken.current = readStorage('session', SESSION_KEY)
+    sessionToken.current = activeGuestToken() ?? readStorage('session', SESSION_KEY)
+    findOnEntry.current = new URLSearchParams(location.search).get('find') === '1'
     audio.current = new RoundAudio()
     const soundOff = readStorage('local', SOUND_KEY) === 'off'
     audio.current.setMuted(soundOff)
@@ -254,6 +268,7 @@ export function useGuestRound(
       connection.onclose = (event) => {
         if (closed || socket.current !== connection) return
         setConnected(false)
+        if (request.current) restoreWord(request.current)
         request.current = null
         setPending(false)
         if (event.code === 4001) {
@@ -284,14 +299,27 @@ export function useGuestRound(
     return true
   }
 
+  function clearEntryIntent() {
+    findOnEntry.current = false
+    const url = new URL(location.href)
+    if (!url.searchParams.has('find')) return
+    url.searchParams.delete('find')
+    history.replaceState(history.state, '', url.pathname + url.search + url.hash)
+  }
+
+  function cancel() {
+    clearEntryIntent()
+    setQueue(LOBBY)
+    send({ type: 'CANCEL' })
+  }
+
   function search() {
     if (!connected) return
     void audio.current?.unlock()?.catch(() => {})
-    send({ type: 'JOIN' })
+    if (send({ type: 'JOIN' }) && current.current.phase === 'idle') setQueue({ phase: 'searching' })
   }
 
   function edit(action: number | 'clear' | 'shuffle') {
-    if (request.current) return false
     const previous = current.current
     const next = editTiles(previous, Date.now() + clockOffset.current, action)
     if (next.phase === 'playing' && next !== previous) {
@@ -304,11 +332,15 @@ export function useGuestRound(
   }
 
   function submit() {
-    const active = current.current
-    if (active.phase === 'playing' && !request.current && connected) {
+    const active = advanceMatch(current.current, Date.now() + clockOffset.current)
+    update(active)
+    if (active.phase === 'playing' && active.selected.length >= MIN_WORD_LENGTH && !request.current && connected) {
       const requestId = String(++sequence.current)
       if (send({ type: 'SUBMIT', matchId: active.id, requestId, tiles: [...active.selected] })) {
-        request.current = requestId
+        const nextDraft: number[] = []
+        request.current = { id: requestId, submitted: active.selected, nextDraft }
+        rememberPositions()
+        update({ ...active, selected: nextDraft })
         setPending(true)
         void audio.current?.unlock()?.catch(() => {})
       }
@@ -325,7 +357,7 @@ export function useGuestRound(
 
   return {
     match, seconds, countdown, showResult, muted, edit, submit, toggleSound,
-    queue, activity, rivalResult, search, cancel: () => send({ type: 'CANCEL' }),
+    queue, activity, rivalResult, search, cancel,
     replay: search, returnToLobby: () => { if (send({ type: 'LEAVE' })) resetRound() }, intro, opponent, pending, connected, connectionLabel,
   }
 }

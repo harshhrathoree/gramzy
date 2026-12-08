@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { WordDemo } from '../WordDemo'
-import { MATCH_DURATION_MS, MATCHMAKING_TIMEOUT_MS, MAX_WORD_LENGTH, MIN_WORD_LENGTH, POINTS } from '../game/config'
+import { MATCH_DURATION_MS, MAX_WORD_LENGTH, MIN_WORD_LENGTH, POINTS } from '../game/config'
 
 const title = 'Gramzy – Play Free Online Anagrams'
 const description = 'Play free head-to-head anagrams on Gramzy. Build words from the same six letters as your rival in sixty seconds. No account needed.'
@@ -45,7 +45,6 @@ const structuredData = {
 }
 
 const matchSeconds = MATCH_DURATION_MS / 1000
-const fallbackSeconds = MATCHMAKING_TIMEOUT_MS / 1000
 
 export default function Home() {
   return (
@@ -62,33 +61,19 @@ export default function Home() {
             <h1 id="home-title">Six letters. Sixty seconds.</h1>
             <p>Build words from the same six tiles as your rival. Highest score when time runs out wins.</p>
             <div className="hero-play">
-              <Link className="action home-play" href="/online/?find=1" prefetch={false}>Find a Match <span aria-hidden="true">→</span></Link>
+              <Link className="action home-play" href="/online/?find=1">Find a Match <span aria-hidden="true">→</span></Link>
               <span>No account needed</span>
             </div>
           </div>
         </section>
 
-        <section className="home-guide" aria-label="Game rules and scoring">
-          <div>
-            <h2 id="how-to-play">How to play</h2>
-            <ol className="rules-list">
-              <li><h3>Meet your rival</h3><p>Join the queue. Hazel joins after {fallbackSeconds} seconds if no player is waiting.</p></li>
-              <li><h3>Make words</h3><p>Use the shared six letters to make unique {MIN_WORD_LENGTH}–{MAX_WORD_LENGTH}-letter words in {matchSeconds} seconds.</p></li>
-              <li><h3>See who won</h3><p>Your rival’s score stays hidden until time runs out.</p></li>
-            </ol>
-          </div>
-          <section className="home-scoring" aria-labelledby="scoring">
-            <h2 id="scoring">Scoring</h2>
-            <p>Longer words score more.</p>
-            <table>
-              <thead><tr><th scope="col">Word length</th><th scope="col">Points</th></tr></thead>
-              <tbody>
-                {Object.entries(POINTS).map(([length, points]) => (
-                  <tr key={length}><th scope="row">{length} letters</th><td className="tabular-nums">{points?.toLocaleString('en-US')}</td></tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
+        <section className="home-guide" aria-labelledby="how-to-play">
+          <h2 id="how-to-play">How to play</h2>
+          <ol className="rules-list">
+            <li><h3>Meet your rival</h3><p>Find a match and you’ll see who you’re playing before the round starts.</p></li>
+            <li><h3>Make words</h3><p>Use the shared six letters to make unique {MIN_WORD_LENGTH}–{MAX_WORD_LENGTH}-letter words in {matchSeconds} seconds.</p></li>
+            <li><h3>See who won</h3><p>Your rival’s score stays hidden until time runs out.</p></li>
+          </ol>
         </section>
       </main>
 

@@ -36,7 +36,7 @@ export function MatchLobby({ queue, connected, connectionLabel, onSearch, onCanc
           <div className="search-status" role="status">
             <span className="search-spinner" aria-hidden="true" />
             <h2>Finding a rival</h2>
-            <p>Hazel will join if no player is available.</p>
+            {!connected ? <p>{connectionLabel}</p> : null}
           </div>
           <button className="control cancel-search" type="button" onClick={onCancel}>Cancel search</button>
         </>

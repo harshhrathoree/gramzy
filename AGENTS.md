@@ -8,6 +8,7 @@
 - Favor accessible, mobile-first interactions and a distinctive game aesthetic. Get visual direction approved before implementing it and verify important UI changes with browser screenshots.
 - Run focused checks and report only what was verified. Explain significant technical decisions and tradeoffs.
 - Obtain explicit approval before committing, pushing, deploying, provisioning cloud resources, modifying DNS, deleting important files, or resetting databases.
+- The project owner has given standing approval to deploy verified Gramzy fixes to the existing Cloudflare production deployment at `gramzy.online`. No separate deployment approval is needed for those fixes.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

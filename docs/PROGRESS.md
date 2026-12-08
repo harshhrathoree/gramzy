@@ -73,3 +73,35 @@
 - Cloudflare deployment version: `130dee5d-7d28-4507-8a30-e62aa970a602`.
 - Confirmed the homepage, `/online/`, and `robots.txt` return HTTP 200 through Cloudflare. The matchmaking endpoint accepts a same-origin WebSocket upgrade with HTTP 101.
 - Public resolvers now return Cloudflare addresses. This machine’s resolver still reached Hostinger’s parked page during verification, indicating its local DNS cache has not refreshed yet.
+
+## Match entry and browser resume
+
+- Open matchmaking on the search view and check for an existing round before sending a new queue request.
+- Resume an active match after reopening the site in the same browser profile, using the original server deadline, rack, and accepted words.
+- Shorten the landing animation, tighten hero spacing, prefetch the match route, and defer the dictionary download until results.
+- Verified the search transition and browser restart in Chrome using the local Cloudflare preview of the production export. ESLint, TypeScript, and the static build passed.
+- Deployed Cloudflare version `b21f4197-b5a4-46c6-9ca1-d499989b49da`. Chrome verified that the live homepage opens directly into search and that reopening the site resumes the same rack with 57 seconds left. The live check used the public Cloudflare address to bypass this machine's cached parking response.
+
+## Tile response and mobile rack placement
+
+- Shortened tile motion, kept tap targets stable during movement, and raised the mobile rack above the bottom safe area.
+- Let players start the next word immediately after submission. The server still owns validation and scoring.
+- Verified rapid taps, acceptance, invalid and duplicate submissions, and the raised rack in the 390 px Chrome preview with validation replies delayed by 700 ms. ESLint, TypeScript, and the static build passed.
+- Deployed Cloudflare version `b2e4db16-e615-4315-a60f-44856f55ff51` and confirmed the same interaction checks in a live match. The rack sat 38 px above the bottom of the 390 × 844 viewport.
+
+## Rack controls and word feedback
+
+- Moved Shuffle above Enter word, removed the redundant match label, and replaced inline submission messages with brief notifications above the rack. Rejected submissions leave the rack clear for the next word.
+- Deployed Cloudflare version `3b7fbcff-1a84-47ce-a26c-9acdc8325320`. Verified Shuffle placement, popup dismissal, and accepted, invalid, and duplicate submissions in a live 390 px Chrome match with validation replies delayed by 700 ms.
+
+## Homepage guide and concurrency check
+
+- Removed the public scoring table and centered the remaining game guide. Deployed Cloudflare version `4604a70d-7030-4ec2-b906-02c8e386801c` and verified the live layout at 390 and 1440 px.
+- Exercised the local Wrangler preview with simultaneous bursts of 20, 50, and 100 WebSocket clients. Each player submitted three distinct valid words in a human match. All 510 submissions were accepted across the successful runs. The 100-client tier was rerun after an export rebuild interrupted the first attempt. All 100 clients in the rerun received correct final results.
+- At 20, 50, and 100 clients, p95 join-to-match latency was 26, 27, and 97 ms. P95 submission round-trip latency was 17, 36, and 56 ms. These are machine-local measurements for a single run at each tier and do not establish production capacity.
+
+## Match search copy and capacity notes
+
+- Removed the advance computer notice from the homepage and search screen. Hazel is identified as a computer once assigned.
+- Deployed Cloudflare version `ede03630-403f-4e8d-ad7c-7a0cac9c439d`.
+- Recorded the full measurements, test scope, and proposed route to 5,000 players in [LOAD-TEST.md](LOAD-TEST.md).
