@@ -8,12 +8,19 @@ import './globals.css'
 const title = 'Gramzy – Free Multiplayer Anagrams Game | Play Online With Friends'
 const description = 'Play Gramzy, a fast-paced free multiplayer anagram game. Unscramble six shared letters against rivals or friends in 60 seconds. No account needed.'
 const shareImageUrl = 'https://gramzy.online/share.png'
+const shareSvgUrl = 'https://gramzy.online/gramzy.svg'
 const shareImage = {
   url: shareImageUrl,
   secureUrl: shareImageUrl,
   width: 1200,
   height: 630,
   type: 'image/png',
+  alt: 'Gramzy – Free Real-Time Multiplayer Six-Letter Anagram Game',
+}
+const shareSvg = {
+  url: shareSvgUrl,
+  secureUrl: shareSvgUrl,
+  type: 'image/svg+xml',
   alt: 'Gramzy – Free Real-Time Multiplayer Six-Letter Anagram Game',
 }
 
@@ -43,13 +50,16 @@ export const metadata: Metadata = {
     siteName: 'Gramzy',
     title,
     description,
-    images: [shareImage],
+    images: [shareImage, shareSvg],
   },
   twitter: {
     card: 'summary_large_image',
     title,
     description,
-    images: [{ url: shareImage.url, alt: shareImage.alt, width: 1200, height: 630 }],
+    images: [
+      { url: shareImage.url, alt: shareImage.alt, width: 1200, height: 630 },
+      { url: shareSvgUrl, alt: shareSvg.alt },
+    ],
   },
   icons: {
     icon: [
