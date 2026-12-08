@@ -11,7 +11,7 @@ const RETAIN_RESULTS_MS = 120_000
 const NAME_ADJECTIVES = ['Baffling', 'Bouncy', 'Chaotic', 'Cosmic', 'Dizzy', 'Feral', 'Fluffy', 'Funky', 'Jolly', 'Mischief', 'Noodle', 'Pickled', 'Rambunctious', 'Sneaky', 'Spicy', 'Turbo', 'Unruly', 'Wiggly', 'Zippy']
 const NAME_NOUNS = ['Badger', 'Bandit', 'Banana', 'Crouton', 'Ferret', 'Goblin', 'Goose', 'Lobster', 'Muffin', 'Ostrich', 'Pancake', 'Pickle', 'Pigeon', 'Raccoon', 'Turnip', 'Weasel', 'Wombat', 'Yeti', 'Zucchini']
 
-function guestIdentity(token: string): GuestIdentity {
+export function guestIdentity(token: string): GuestIdentity {
   let hash = 2_166_136_261
   for (let index = 0; index < token.length; index++) {
     hash = Math.imul(hash ^ token.charCodeAt(index), 16_777_619)

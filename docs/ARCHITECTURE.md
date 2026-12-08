@@ -12,7 +12,7 @@ The framework-independent match functions advance idle → ready → countdown �
 
 ## Guest multiplayer
 
-`/online/` uses a same-origin WebSocket at `/api/guest-match`. The Worker routes socket upgrades to one Durable Object for the guest preview. The object orders eligible search requests by server arrival, matches the first two, and keeps an unmatched request's original 12-second deadline. Timeout is evaluated before a new entrant can take an expired ticket. A connected guest can have one ticket or one active match. Cancel or disconnect removes a waiting ticket.
+`/play/` uses a same-origin WebSocket at `/api/guest-match`. The Worker routes socket upgrades to one Durable Object for the guest preview. The object orders eligible search requests by server arrival, matches the first two, and keeps an unmatched request's original 22-second deadline. Timeout is evaluated before a new entrant can take an expired ticket. A connected guest can have one ticket or one active match. Cancel or disconnect removes a waiting ticket.
 
 The object owns the shared rack, start time, deadline, dictionary, and both score ledgers. A live snapshot includes the recipient’s own word ledger, rack, clock, and rival display identity. The rival receives only the generic accepted-word event. Full results are generated at or after the authoritative deadline. The browser saves the server-issued capability in tab storage and, during an active round, saves an expiring copy in browser storage so reopening Gramzy in the same profile can resume the seat. The capability stays out of URLs and opponent messages. A resumed connection takes over the seat from its previous tab. Finished matches are retained for two minutes to allow a short reconnect; they are not permanent match history.
 
@@ -20,7 +20,13 @@ The Worker uses hibernatable WebSockets, persists the queue and private ledgers 
 
 See the [load test results](LOAD-TEST.md) for measured concurrency and the path to 5,000 players.
 
-To test locally, run `npm run build` and `npm run preview:cloudflare`, then open `http://localhost:8787/online/` in independent tabs or browser profiles. Next.js dev alone serves the frontend and does not run the Worker. `/online/` is the only play route. The lobby shows a spinner while the Worker owns the search deadline.
+To test locally, run `npm run build` and `npm run preview:cloudflare`, then open `http://localhost:8787/play/` in independent tabs or browser profiles. Next.js dev alone serves the frontend and does not run the Worker. Cloudflare redirects old `/online/` links to `/play/`. The lobby shows a spinner while the Worker owns the search deadline.
+
+## Private friend rooms
+
+`/play/friends/` creates an unlisted room. Invite URLs carry only a random room ID. The Worker routes same-origin sockets at `/api/friend-room` to one SQLite-backed `FriendRoom` Durable Object per ID. The room keeps the host and seat credentials server-side. Each browser receives only its own seat credential, and the server uses it to check host-only start and resume a disconnected player. The public queue uses its existing binding and protocol.
+
+A room accepts up to six players, starts only on a request from its connected host with at least two connected players, and accepts reconnects from assigned seats after it starts. The lobby expires after 30 minutes. The server sends players the common rack and deadline and their own ledger. Rival activity packets carry no player, word, or point details. Room alarms reveal all standings at the deadline and close the room two minutes later.
 
 ## Static export and discovery
 

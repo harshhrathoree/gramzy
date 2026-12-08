@@ -5,10 +5,37 @@ import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
 import './globals.css'
 
+const title = 'Gramzy – Free Multiplayer Anagrams Game'
+const description = 'Play Gramzy, a free online anagrams game. Make words from the same six letters as your rival in 60 seconds. No account needed.'
+const shareImageUrl = 'https://gramzy.online/gramzy-preview.jpg'
+const shareImage = {
+  url: shareImageUrl,
+  secureUrl: shareImageUrl,
+  width: 1200,
+  height: 630,
+  type: 'image/jpeg',
+  alt: 'Gramzy wordmark and six golden letter tiles on forest green',
+}
+
 export const metadata: Metadata = {
   metadataBase: new URL('https://gramzy.online'),
   applicationName: 'Gramzy',
-  title: { default: 'Gramzy', template: '%s | Gramzy' },
+  title: { default: title, template: '%s | Gramzy' },
+  description,
+  openGraph: {
+    type: 'website',
+    url: '/',
+    siteName: 'Gramzy',
+    title,
+    description,
+    images: [shareImage],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title,
+    description,
+    images: [{ url: shareImage.url, alt: shareImage.alt }],
+  },
   icons: {
     icon: [
       { url: '/favicon.svg', type: 'image/svg+xml' },

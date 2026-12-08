@@ -105,3 +105,30 @@
 - Removed the advance computer notice from the homepage and search screen. Hazel is identified as a computer once assigned.
 - Deployed Cloudflare version `ede03630-403f-4e8d-ad7c-7a0cac9c439d`.
 - Recorded the full measurements, test scope, and proposed route to 5,000 players in [LOAD-TEST.md](LOAD-TEST.md).
+
+## Stable matchmaking search screen
+
+- Removed the initial connection message from the normal search path. Connection errors can still appear without moving the spinner, heading, or cancel button.
+- Deployed Cloudflare version `9cad0a61-37e7-4526-bce7-b21da251dfea`. Verified in Chrome that the heading and cancel button stayed fixed with WebSocket responses held until after the search rendered.
+
+## Search and link sharing
+
+- Improved the homepage title, description, and visible anagrams copy. The homepage and match route now share the same branded Open Graph and X card. The homepage remains the sole sitemap entry, and the match route remains excluded from indexing.
+- Deployed Cloudflare version `06a929eb-8b9a-4d19-9f25-7281d88a5d27`. Verified canonical URLs, indexing directives, structured data, sitemap, preview tags and the 1200 × 630 PNG in the static export and over HTTPS using Facebook, WhatsApp, X, and Google crawler user-agent strings.
+
+## Longer search and Meta preview check
+
+- Extended the server’s matchmaking fallback to 22 seconds. All five queue tests passed, including assignment at the deadline. A live unmatched search assigned Hazel after about 22 seconds.
+- Published a fresh 1200 × 630 JPEG at `/gramzy-preview.jpg` and added the explicit secure image URL to the Open Graph tags. A request using Meta’s documented crawler headers fetched both the homepage and the new image successfully.
+- Deployed Cloudflare version `d5fd70f9-73f6-4a7f-885b-d734f8c7baa7`.
+
+## Play URL
+
+- Moved matchmaking, gameplay, and home-to-match resume to `/play/`. Old `/online` and `/online/` links redirect permanently and keep the search query.
+- Deployed Cloudflare version `154c995d-159f-4ec7-8491-458b01cde0a4`. Verified the redirects and `/play/` canonical and noindex metadata over HTTPS.
+
+## Private friend rooms
+
+- Added Play with Friends, copyable invites, a live lobby for two to six players including the host, and host-only round start. Each room runs in its own Durable Object and all players get the same rack and 60-second deadline.
+- A full six-player local round verified the room cap, rejected non-host starts and late joins, reconnects, hidden rival data, and all final result payloads. Logged tied scores placed both leaders first. Chrome verified the room lobby, invite copy, host refresh and standings. Public matchmaking, all 17 existing tests, lint, TypeScript and the static build passed.
+- Deployed Cloudflare version `e8e55f67-4e25-4c0e-b6db-689baa9c4319`. Verified the live homepage entry, copyable invite, guest join, host refresh, and a shared rack in Chrome.

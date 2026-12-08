@@ -1,34 +1,11 @@
 import { DurableObject } from 'cloudflare:workers'
-import { TILE_COUNT } from '../src/game/config'
-import type { ClientMessage } from '../src/game/guest-protocol'
+import { FriendRoom } from './friend-room'
+import { parseMessage, SESSION_ID } from './guest-message'
+export { FriendRoom }
 import { GuestQueue } from './guest-queue'
 import type { Delivery, QueueState } from './guest-queue'
 
-type Env = { GUEST_QUEUE: DurableObjectNamespace<GuestMatchmaker>; ASSETS: Fetcher }
-const SESSION_ID = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i
-
-function parseMessage(raw: string | ArrayBuffer): ClientMessage | undefined {
-  if (typeof raw !== 'string' || raw.length > 512) return
-  try {
-    const data = JSON.parse(raw)
-    if (!data || typeof data !== 'object') return
-    if (data.type === 'HELLO') {
-      if (data.token === undefined || (typeof data.token === 'string' && SESSION_ID.test(data.token))) {
-        return { type: 'HELLO', token: data.token }
-      }
-    } else if (data.type === 'JOIN' || data.type === 'CANCEL' || data.type === 'LEAVE') {
-      return { type: data.type }
-    } else if (data.type === 'SUBMIT' && typeof data.matchId === 'string' && SESSION_ID.test(data.matchId) &&
-      typeof data.requestId === 'string' && /^[\d]{1,10}$/.test(data.requestId) &&
-      Array.isArray(data.tiles) && data.tiles.length <= TILE_COUNT &&
-      data.tiles.every((id: unknown) => typeof id === 'number' && Number.isInteger(id) && id >= 0 && id < TILE_COUNT)) {
-      return { type: 'SUBMIT', matchId: data.matchId, requestId: data.requestId, tiles: data.tiles }
-    }
-  } catch {
-    // Ignore malformed JSON.
-  }
-}
-
+type Env = { GUEST_QUEUE: DurableObjectNamespace<GuestMatchmaker>; FRIEND_ROOM: DurableObjectNamespace<FriendRoom>; ASSETS: Fetcher }
 export class GuestMatchmaker extends DurableObject<Env> {
   private readonly queue: GuestQueue
 
@@ -108,11 +85,17 @@ export class GuestMatchmaker extends DurableObject<Env> {
 export default {
   fetch(request: Request, env: Env) {
     const url = new URL(request.url)
-    if (url.pathname !== '/api/guest-match') return env.ASSETS.fetch(request)
+    const friend = url.pathname === '/api/friend-room'
+    if (!friend && url.pathname !== '/api/guest-match') return env.ASSETS.fetch(request)
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
       return new Response('WebSocket upgrade required', { status: 426 })
     }
     if (request.headers.get('Origin') !== url.origin) return new Response('Forbidden', { status: 403 })
+    if (friend) {
+      const room = url.searchParams.get('room')
+      if (!room || !SESSION_ID.test(room)) return new Response('Invalid room', { status: 400 })
+      return env.FRIEND_ROOM.getByName(room.toLowerCase()).fetch(request)
+    }
     return env.GUEST_QUEUE.getByName('guest-fifo-v1').fetch(request)
   },
 } satisfies ExportedHandler<Env>

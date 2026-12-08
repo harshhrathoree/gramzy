@@ -3,41 +3,25 @@ import Link from 'next/link'
 import { WordDemo } from '../WordDemo'
 import { MATCH_DURATION_MS, MAX_WORD_LENGTH, MIN_WORD_LENGTH, POINTS } from '../game/config'
 
-const title = 'Gramzy – Play Free Online Anagrams'
-const description = 'Play free head-to-head anagrams on Gramzy. Build words from the same six letters as your rival in sixty seconds. No account needed.'
-
 export const metadata: Metadata = {
-  title,
-  description,
   alternates: { canonical: '/' },
-  openGraph: {
-    type: 'website',
-    url: '/',
-    siteName: 'Gramzy',
-    title,
-    description,
-    images: [{ url: '/share.png', width: 1200, height: 630, alt: 'Gramzy wordmark and six golden letter tiles on forest green' }],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title,
-    description,
-    images: ['/share.png'],
-  },
+  robots: { index: true, follow: true, 'max-image-preview': 'large' },
 }
 
 const structuredData = {
   '@context': 'https://schema.org',
   '@graph': [
-    { '@type': 'WebSite', '@id': 'https://gramzy.online/#website', name: 'Gramzy', url: 'https://gramzy.online/' },
+    { '@type': 'WebSite', '@id': 'https://gramzy.online/#website', name: 'Gramzy', url: 'https://gramzy.online/', inLanguage: 'en' },
     {
       '@type': 'WebApplication',
       '@id': 'https://gramzy.online/#game',
       name: 'Gramzy',
       url: 'https://gramzy.online/',
-      description,
+      description: 'A free multiplayer anagrams game with six shared letters and 60-second rounds.',
       applicationCategory: 'GameApplication',
       operatingSystem: 'Any',
+      inLanguage: 'en',
+      isPartOf: { '@id': 'https://gramzy.online/#website' },
       isAccessibleForFree: true,
       offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
     },
@@ -59,9 +43,12 @@ export default function Home() {
           <WordDemo points={POINTS[MAX_WORD_LENGTH] ?? 0} />
           <div className="hero-copy">
             <h1 id="home-title">Six letters. Sixty seconds.</h1>
-            <p>Build words from the same six tiles as your rival. Highest score when time runs out wins.</p>
+            <p>Play free multiplayer anagrams. Build words from the same six letters as your rival and score as much as you can before time runs out.</p>
             <div className="hero-play">
-              <Link className="action home-play" href="/online/?find=1">Find a Match <span aria-hidden="true">→</span></Link>
+              <div className="home-actions">
+                <Link className="action home-play" href="/play/?find=1">Find a Match <span aria-hidden="true">→</span></Link>
+                <Link className="action home-play friends-action" href="/play/friends/" prefetch={false}>Play with Friends</Link>
+              </div>
               <span>No account needed</span>
             </div>
           </div>

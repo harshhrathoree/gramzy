@@ -9,16 +9,17 @@ import { useGuestRound } from './useGuestRound'
 import type { Validation } from './game/validation'
 import { MatchLobby } from './MatchLobby'
 import { CompetitiveResult } from './CompetitiveResult'
+import { FriendLobby, FriendResults } from './FriendRoom'
 import { COMPUTER } from './game/matchmaking'
 
 const EMPTY = [] as const
 
-export function Arena() {
+export function Arena({ friends = false }: { friends?: boolean }) {
   const board = useRef<HTMLDivElement>(null)
   const scoreValue = useRef<HTMLElement>(null)
   const positions = useRef(new Map<HTMLElement, DOMRect>())
   const [feedback, setFeedback] = useState<{ id: number; text: string; rejected: boolean } | null>(null)
-  const guest = useGuestRound(rememberPositions, showValidation)
+  const guest = useGuestRound(rememberPositions, showValidation, friends)
   const {
     match, seconds: clockSeconds, countdown, showResult, muted, edit, submit, toggleSound,
     queue, activity, rivalResult, search, cancel, replay, returnToLobby, opponent,
@@ -136,16 +137,21 @@ export function Arena() {
           <span className={`time-track${urgent ? ' time-track-urgent' : ''}`} aria-hidden="true"><span style={{ width: `${seconds * 1000 / MATCH_DURATION_MS * 100}%` }} /></span>
         </div>
         <div className="rival-line">
+          {!finished && guest.friendCount ? <span className="rival-name">{guest.friendCount} players · Friend match</span> : null}
           {!finished && opponent ? <span className="rival-name">{opponent.kind === 'computer' ? `${opponent.name} · Computer` : opponent.name}</span> : null}
           <span className="rival-status" role="status">{playing && activity ? <span>Rival found a word!</span> : null}</span>
         </div></> : null}
       </header>
 
       {inLobby ? (
+        friends ? <FriendLobby room={guest.friendId} lobby={guest.friendLobby} error={guest.friendError}
+          connected={guest.connected} connectionLabel={guest.connectionLabel} onStart={guest.startFriends} /> :
         <MatchLobby
           queue={queue} connected={guest.connected} connectionLabel={guest.connectionLabel}
           onSearch={() => { setFeedback(null); search() }} onCancel={cancel}
         />
+      ) : match.phase === 'finished' && showResult && guest.friendStandings ? (
+        <FriendResults standings={guest.friendStandings} />
       ) : match.phase === 'finished' && showResult && rivalResult ? (
         <CompetitiveResult
           key={match.id}

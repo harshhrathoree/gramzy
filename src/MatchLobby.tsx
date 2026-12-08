@@ -29,14 +29,14 @@ export function MatchLobby({ queue, connected, connectionLabel, onSearch, onCanc
           <h2>Ready to play?</h2>
           <p>Same letters. Same sixty seconds.</p>
           <button className="action" type="button" onClick={onSearch} disabled={!connected}>Find a Match</button>
-          {!connected ? <p role="status">{connectionLabel}</p> : null}
+          {!connected && connectionLabel ? <p role="status">{connectionLabel}</p> : null}
         </>
       ) : queue.phase === 'searching' ? (
         <>
           <div className="search-status" role="status">
             <span className="search-spinner" aria-hidden="true" />
             <h2>Finding a rival</h2>
-            {!connected ? <p>{connectionLabel}</p> : null}
+            {!connected && connectionLabel ? <p className="search-connection">{connectionLabel}</p> : null}
           </div>
           <button className="control cancel-search" type="button" onClick={onCancel}>Cancel search</button>
         </>

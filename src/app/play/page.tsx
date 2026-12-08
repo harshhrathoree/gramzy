@@ -4,7 +4,7 @@ import { Arena } from '../../Arena'
 export const metadata: Metadata = {
   title: 'Online Anagrams Match',
   description: 'Find a rival and play a 60-second anagrams match on Gramzy.',
-  alternates: { canonical: '/online/' },
+  alternates: { canonical: '/play/' },
   robots: { index: false, follow: true },
 }
 

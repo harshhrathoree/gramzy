@@ -2,7 +2,8 @@ export const TILE_COUNT = 6
 export const MIN_WORD_LENGTH = 3
 export const MAX_WORD_LENGTH = TILE_COUNT
 export const MATCH_DURATION_MS = 60_000
-export const MATCHMAKING_TIMEOUT_MS = 12_000
+export const MATCHMAKING_TIMEOUT_MS = 22_000
+export const FRIEND_ROOM_CAPACITY = 6
 
 export const POINTS: Readonly<Partial<Record<number, number>>> = {
   3: 100,

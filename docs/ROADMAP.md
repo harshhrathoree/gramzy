@@ -12,4 +12,4 @@ Approve each milestone before implementation. Complete the frontend milestones b
 | 5. Real-time multiplayer | Guest-only FIFO matchmaking and server-authoritative matches are implemented ahead of login. Expand to authenticated production play, sharding, and operational validation in a later milestone. | Guest slice in review |
 | 6. Player records and rankings | Add profiles, match history, separate human and computer statistics, rematches, competitive ratings, and global and weekly leaderboards. Verify ranking eligibility and retry safety. | Planned |
 | 7. Deployment | Verify staging, production bindings, static assets, authentication configuration, and operational checks. Obtain explicit approval before provisioning, deployment, or DNS changes for `gramzy.online`. | Planned |
-| Later. Private friend matches | Define invite and eligibility rules, then implement private matches in an approved milestone. | Planned |
+| Private friend matches | Shareable invite links, host-controlled starts, and final standings for two to six players in an isolated room. | Implemented |

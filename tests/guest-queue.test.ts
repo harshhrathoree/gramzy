@@ -50,8 +50,8 @@ test('first two are paired; the third keeps their own deadline and pairs with a 
   assert.notEqual(next[0]?.matchId, pair[0]?.matchId)
 })
 
-test('third guest gets a bot at exactly 12 seconds; a late fourth joins separately', () => {
-  assert.equal(MATCHMAKING_TIMEOUT_MS, 12_000)
+test('third guest gets a bot at exactly 22 seconds; a late fourth joins separately', () => {
+  assert.equal(MATCHMAKING_TIMEOUT_MS, 22_000)
   const { queue, guests: [a, b, c, d] } = setup(4)
   assert.ok(a && b && c && d)
   queue.receive(a, { type: 'JOIN' }, 10)

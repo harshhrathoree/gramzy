@@ -257,7 +257,8 @@ a { text-decoration: none; }
 .match-lobby h2 { font: 400 clamp(30px, 10vw, 46px)/1.05 var(--font-serif); }
 .match-lobby p { color: var(--color-secondary); }
 .match-lobby .action { width: 100%; margin-top: 8px; }
-.search-status { display: grid; justify-items: center; gap: 13px; }
+.search-status { position: relative; display: grid; justify-items: center; gap: 13px; }
+.search-connection { position: absolute; inset-inline: 0; bottom: calc(100% + 12px); }
 .search-spinner {
   display: inline-block;
   width: 42px;
@@ -405,6 +406,21 @@ a { text-decoration: none; }
 }
 
 .hero-play { display: grid; justify-items: center; gap: 9px; }
+.home-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.home-actions .friends-action { background: var(--color-ivory); color: var(--color-arena); border: 1px solid var(--color-rule); border-bottom-width: 3px; }
+.home-actions .friends-action:hover { background: var(--color-pocket); }
+.friend-room { gap: 8px; }
+.friend-list, .friend-invite { width: 100%; text-align: start; }
+.friend-list > li { padding: 7px 0; border-bottom: 1px solid var(--color-rule); }
+.friend-room .friend-list > li, .friend-standings summary { display: flex; justify-content: space-between; gap: 12px; }
+.friend-room .friend-list > li > span:last-child { color: var(--color-secondary); font-size: 14px; }
+.friend-invite { display: grid; gap: 4px; font-size: 14px; }
+.friend-invite input { min-width: 0; width: 100%; padding: 10px; border: 1px solid var(--color-rule); border-radius: 4px; background: var(--color-ivory); }
+.friend-copy { text-decoration: underline; text-underline-offset: 4px; }
+.friend-copy-status { min-height: 18px; color: var(--color-secondary); font-size: 13px; }
+.friend-standings { margin-bottom: 20px; }
+.friend-standings summary { min-height: 44px; align-items: center; cursor: pointer; }
+.friend-standings details > p { color: var(--color-secondary); font-size: 14px; }
 .hero-play > span { font-size: 14px; color: var(--color-secondary); }
 .home-play {
   display: inline-flex;

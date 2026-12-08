@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { RotateCcw } from 'lucide-react'
-import { activeGuestToken } from './activeGuest'
+import { activeGuest } from './activeGuest'
 
 const RACK = [...'MATESR']
 const WORD = [...'STREAM']
@@ -13,8 +13,9 @@ export function WordDemo({ points }: { points: number }) {
   const score = points.toLocaleString('en-US')
 
   useEffect(() => {
-    if (!new URLSearchParams(location.search).has('home') && activeGuestToken()) {
-      location.replace('/online/')
+    const active = activeGuest()
+    if (!new URLSearchParams(location.search).has('home') && active) {
+      location.replace(active.room ? `/play/friends/?room=${encodeURIComponent(active.room)}` : '/play/')
     }
   }, [])
 
