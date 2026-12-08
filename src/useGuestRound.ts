@@ -1,0 +1,331 @@
+'use client'
+
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { RoundAudio } from './game/audio'
+import { decideOutcome } from './game/competitive'
+import { MATCH_DURATION_MS, RESULT_TRANSITION_MS, START_COUNTDOWN_MS } from './game/config'
+import type { ClientMessage, GuestIdentity, ServerMessage } from './game/guest-protocol'
+import { advanceMatch, editTiles, IDLE, remainingTime } from './game/match'
+import type { Match } from './game/match'
+import { ACTIVITY_MS, LOBBY } from './game/matchmaking'
+import type { Matchmaking } from './game/matchmaking'
+import type { Validation } from './game/validation'
+
+const SESSION_KEY = 'gramzy.guest-session.v1'
+const SOUND_KEY = 'gramzy.sound'
+
+type GuestResult = { match: Extract<Match, { phase: 'finished' }>; outcome: ReturnType<typeof decideOutcome> }
+
+function readStorage(kind: 'session' | 'local', key: string) {
+  try { return window[kind === 'session' ? 'sessionStorage' : 'localStorage'].getItem(key) ?? undefined } catch { return undefined }
+}
+
+function saveStorage(kind: 'session' | 'local', key: string, value: string) {
+  try { window[kind === 'session' ? 'sessionStorage' : 'localStorage'].setItem(key, value) } catch { /* The open connection still works. */ }
+}
+
+export function useGuestRound(
+  rememberPositions: () => void, onValidation: (validation: Validation) => void,
+) {
+  const [match, setMatch] = useState<Match>(IDLE)
+  const current = useRef<Match>(IDLE)
+  const [queue, setQueue] = useState<Matchmaking>(LOBBY)
+  const [opponent, setOpponent] = useState<GuestIdentity | undefined>()
+  const [seconds, setSeconds] = useState(MATCH_DURATION_MS / 1000)
+  const [countdown, setCountdown] = useState(0)
+  const [intro, setIntro] = useState(false)
+  const [activity, setActivity] = useState(false)
+  const [pending, setPending] = useState(false)
+  const [connected, setConnected] = useState(false)
+  const [connectionLabel, setConnectionLabel] = useState('Connecting to matchmaking…')
+  const [muted, setMuted] = useState(false)
+  const [rivalResult, setRivalResult] = useState<GuestResult | null>(null)
+  const [showResult, setShowResult] = useState(false)
+
+  const liveResult = useRef<GuestResult | null>(null)
+  const activityUntil = useRef(0)
+  const clockOffset = useRef(0)
+  const socket = useRef<WebSocket | null>(null)
+  const request = useRef<string | null>(null)
+  const sequence = useRef(0)
+  const audio = useRef<RoundAudio | null>(null)
+  const lastCountdown = useRef(0)
+  const lastFinalCue = useRef(0)
+  const sessionToken = useRef<string | undefined>(undefined)
+  const queueIntro = useRef(false)
+
+  function update(next: Match) {
+    if (next === current.current) return
+    const phase = current.current.phase
+    current.current = next
+    setMatch(next)
+    if (next.phase === 'playing' && phase === 'countdown') audio.current?.play('start')
+    if (next.phase === 'finished' && phase !== 'finished') {
+      audio.current?.play('expired')
+      activityUntil.current = 0
+      setActivity(false)
+    }
+  }
+
+  function resetRound() {
+    update(IDLE)
+    liveResult.current = null
+    setRivalResult(null)
+    setShowResult(false)
+    setIntro(false)
+    queueIntro.current = false
+    activityUntil.current = 0
+    setActivity(false)
+    request.current = null
+    setPending(false)
+    lastCountdown.current = 0
+    lastFinalCue.current = 0
+  }
+
+  function syncClock(now: number) {
+    const next = advanceMatch(current.current, now)
+    update(next)
+    const time = Math.ceil(remainingTime(next, now) / 1000)
+    setSeconds(time)
+    if (next.phase === 'countdown') {
+      const beforeCountdown = next.startsAt - now > START_COUNTDOWN_MS
+      setIntro(beforeCountdown)
+      if (!beforeCountdown) {
+        if (queueIntro.current) {
+          queueIntro.current = false
+          setQueue(LOBBY)
+        }
+        const step = Math.ceil((next.startsAt - now) / 1000)
+        setCountdown(step)
+        if (step !== lastCountdown.current) {
+          lastCountdown.current = step
+          audio.current?.play('countdown')
+        }
+      }
+    } else {
+      setIntro(false)
+      if (queueIntro.current) {
+        queueIntro.current = false
+        setQueue(LOBBY)
+      }
+    }
+    if (next.phase === 'playing' && time <= 3 && time !== lastFinalCue.current) {
+      lastFinalCue.current = time
+      audio.current?.play('final')
+    }
+    if (activityUntil.current && now >= activityUntil.current) {
+      activityUntil.current = 0
+      setActivity(false)
+    }
+    if (next.phase === 'finished' && liveResult.current && now >= next.deadline + RESULT_TRANSITION_MS) {
+      setRivalResult(liveResult.current)
+      audio.current?.play(liveResult.current.outcome)
+      liveResult.current = null
+      setShowResult(true)
+    }
+  }
+
+  const onMessage = useEffectEvent((message: ServerMessage) => {
+    if (message.type === 'SESSION') {
+      sessionToken.current = message.token
+      saveStorage('session', SESSION_KEY, message.token)
+      setConnected(true)
+      setConnectionLabel('')
+      const url = new URL(window.location.href)
+      if (url.searchParams.get('find') === '1') {
+        url.searchParams.delete('find')
+        window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash)
+        send({ type: 'JOIN' })
+      }
+      return
+    }
+    if (message.type === 'IDLE') {
+      resetRound()
+      setQueue(LOBBY)
+      return
+    }
+    if (message.type === 'SEARCHING') {
+      clockOffset.current = message.now - Date.now()
+      resetRound()
+      setQueue({ phase: 'searching' })
+      return
+    }
+    if (message.type === 'MATCH') {
+      const previous = current.current
+      const same = previous.phase !== 'idle' && previous.id === message.matchId
+      if (!same) resetRound()
+      clockOffset.current = message.now - Date.now()
+      const { matchId, startsAt, deadline, opponent, tiles } = message
+      setOpponent(opponent)
+      const accepted = new Map(message.words.map((word) => [word.word, word]))
+      update({
+        id: matchId, phase: 'countdown', startsAt, deadline, accepted,
+        tiles: same ? previous.tiles : tiles, signature: tiles.map(({ letter }) => letter).sort().join(''),
+        selected: same ? previous.selected : [],
+      })
+      if (!same && message.now < startsAt - START_COUNTDOWN_MS) {
+        queueIntro.current = true
+        setQueue({ phase: 'assigned', opponent })
+        audio.current?.play('matchFound')
+      }
+      syncClock(message.now)
+      return
+    }
+    if (message.type === 'RESULT') {
+      const { matchId, opponent, startsAt, deadline, tiles } = message
+      const previous = current.current
+      if (previous.phase !== 'idle' && previous.id !== matchId) return
+      clockOffset.current = message.now - Date.now()
+      setOpponent(opponent)
+      const base = { id: matchId, phase: 'finished' as const, startsAt, deadline, tiles, selected: [],
+        signature: tiles.map(({ letter }) => letter).sort().join('') }
+      update({ ...base, accepted: new Map(message.yourWords.map((word) => [word.word, word])), result: message.yours })
+      liveResult.current = {
+        match: { ...base, accepted: new Map(message.theirWords.map((word) => [word.word, word])), result: message.theirs },
+        outcome: decideOutcome(message.yours.score, message.theirs.score),
+      }
+      request.current = null
+      setPending(false)
+      syncClock(Date.now() + clockOffset.current)
+      return
+    }
+
+    const active = current.current
+    if (active.phase === 'idle' || active.id !== message.matchId) return
+    if (message.type === 'OPPONENT_WORD_ACCEPTED') {
+      const now = Date.now() + clockOffset.current
+      if (active.phase === 'playing' && now < active.deadline) {
+        activityUntil.current = now + ACTIVITY_MS
+        setActivity(true)
+        audio.current?.play('opponent')
+      }
+      return
+    }
+
+    if (request.current !== message.requestId) return
+    request.current = null
+    setPending(false)
+    const { validation } = message
+    if (validation.kind === 'accepted') {
+      rememberPositions()
+      const accepted = new Map(active.accepted)
+      accepted.set(validation.word, validation)
+      update({ ...active, accepted, selected: [] })
+      audio.current?.play('accepted')
+    } else if (validation.kind === 'duplicate' || validation.kind === 'invalid') {
+      audio.current?.play(validation.kind)
+    }
+    onValidation(validation)
+  })
+
+  const tick = useEffectEvent(() => syncClock(Date.now() + clockOffset.current))
+  const timing = match.phase === 'countdown' || match.phase === 'playing' || (match.phase === 'finished' && !showResult)
+  useEffect(() => {
+    if (!timing) return
+    const refresh = () => tick()
+    const interval = window.setInterval(refresh, 80)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      window.clearInterval(interval)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [timing])
+
+  useEffect(() => {
+    let closed = false
+    let retry: number | undefined
+    let delay = 500
+    sessionToken.current = readStorage('session', SESSION_KEY)
+    audio.current = new RoundAudio()
+    const soundOff = readStorage('local', SOUND_KEY) === 'off'
+    audio.current.setMuted(soundOff)
+    const frame = requestAnimationFrame(() => setMuted(soundOff))
+
+    function connect() {
+      const connection = new WebSocket(`${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/api/guest-match`)
+      socket.current = connection
+      connection.onopen = () => {
+        delay = 500
+        connection.send(JSON.stringify({ type: 'HELLO', token: sessionToken.current } satisfies ClientMessage))
+      }
+      connection.onmessage = (event) => {
+        if (!closed && socket.current === connection) onMessage(JSON.parse(event.data) as ServerMessage)
+      }
+      connection.onclose = (event) => {
+        if (closed || socket.current !== connection) return
+        setConnected(false)
+        request.current = null
+        setPending(false)
+        if (event.code === 4001) {
+          setConnectionLabel('This guest session is open in another tab.')
+          return
+        }
+        setConnectionLabel('Reconnecting to matchmaking…')
+        retry = window.setTimeout(connect, delay)
+        delay = Math.min(delay * 2, 5_000)
+      }
+    }
+
+    connect()
+    return () => {
+      closed = true
+      cancelAnimationFrame(frame)
+      window.clearTimeout(retry)
+      socket.current?.close()
+      socket.current = null
+      audio.current?.close()
+      audio.current = null
+    }
+  }, [])
+
+  function send(message: ClientMessage) {
+    if (socket.current?.readyState !== WebSocket.OPEN) return false
+    socket.current.send(JSON.stringify(message))
+    return true
+  }
+
+  function search() {
+    if (!connected) return
+    void audio.current?.unlock()?.catch(() => {})
+    send({ type: 'JOIN' })
+  }
+
+  function edit(action: number | 'clear' | 'shuffle') {
+    if (request.current) return false
+    const previous = current.current
+    const next = editTiles(previous, Date.now() + clockOffset.current, action)
+    if (next.phase === 'playing' && next !== previous) {
+      rememberPositions()
+      audio.current?.play(action === 'shuffle' ? 'shuffle' :
+        action === 'clear' || !next.selected.includes(action) ? 'remove' : 'select', true)
+    }
+    update(next)
+    return next.phase === 'playing' && next !== previous
+  }
+
+  function submit() {
+    const active = current.current
+    if (active.phase === 'playing' && !request.current && connected) {
+      const requestId = String(++sequence.current)
+      if (send({ type: 'SUBMIT', matchId: active.id, requestId, tiles: [...active.selected] })) {
+        request.current = requestId
+        setPending(true)
+        void audio.current?.unlock()?.catch(() => {})
+      }
+    }
+  }
+
+  function toggleSound() {
+    const next = !muted
+    setMuted(next)
+    saveStorage('local', SOUND_KEY, next ? 'off' : 'on')
+    audio.current?.setMuted(next)
+    if (!next) void audio.current?.unlock()?.catch(() => {})
+  }
+
+  return {
+    match, seconds, countdown, showResult, muted, edit, submit, toggleSound,
+    queue, activity, rivalResult, search, cancel: () => send({ type: 'CANCEL' }),
+    replay: search, returnToLobby: () => { if (send({ type: 'LEAVE' })) resetRound() }, intro, opponent, pending, connected, connectionLabel,
+  }
+}

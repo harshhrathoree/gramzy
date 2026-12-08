@@ -3,7 +3,7 @@ import { RACKS } from './dictionary'
 
 export type Tile = { id: number; letter: string }
 
-function seededRandom(seed: number) {
+export function seededRandom(seed: number) {
   let state = seed >>> 0
   return () => {
     // Mulberry32 uses unsigned 32-bit arithmetic, including for seed zero.

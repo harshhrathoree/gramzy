@@ -5,8 +5,11 @@ import { Shuffle, Volume2, VolumeX } from 'lucide-react'
 import Link from 'next/link'
 import { MATCH_DURATION_MS, MIN_WORD_LENGTH, TILE_COUNT, URGENCY_MS } from './game/config'
 import { roundScore } from './game/match'
-import { PracticeResult } from './PracticeResult'
-import { usePractice } from './usePractice'
+import { useGuestRound } from './useGuestRound'
+import type { Validation } from './game/validation'
+import { MatchLobby } from './MatchLobby'
+import { CompetitiveResult } from './CompetitiveResult'
+import { COMPUTER } from './game/matchmaking'
 
 const EMPTY = [] as const
 
@@ -15,15 +18,19 @@ export function Arena() {
   const scoreValue = useRef<HTMLElement>(null)
   const positions = useRef(new Map<string, DOMRect>())
   const [feedback, setFeedback] = useState('')
-  const { match, seconds: clockSeconds, countdown, showResult, best, newBest, muted, start, prepare, edit, submit, toggleSound } =
-    usePractice(rememberPositions)
+  const guest = useGuestRound(rememberPositions, showValidation)
+  const {
+    match, seconds: clockSeconds, countdown, showResult, muted, edit, submit, toggleSound,
+    queue, activity, rivalResult, search, cancel, replay, returnToLobby, opponent,
+  } = guest
+  const inLobby = match.phase === 'idle' || guest.intro
 
   const tiles = match.phase === 'idle' ? EMPTY : match.tiles
   const selected = match.phase === 'idle' ? EMPTY : match.selected
   const playing = match.phase === 'playing'
   const finished = match.phase === 'finished'
   const seconds = finished ? 0 : clockSeconds
-  const canSubmit = playing && selected.length >= MIN_WORD_LENGTH
+  const canSubmit = playing && selected.length >= MIN_WORD_LENGTH && guest.connected && !guest.pending
   const score = match.phase === 'idle' ? 0 : roundScore(match.accepted)
   const count = match.phase === 'idle' ? 0 : match.accepted.size
   const urgent = playing && seconds * 1000 <= URGENCY_MS
@@ -68,8 +75,7 @@ export function Arena() {
     if (edit(action)) setFeedback('')
   }
 
-  function submitSelection() {
-    const result = submit()
+  function showValidation(result: Validation) {
     switch (result.kind) {
       case 'accepted':
         setFeedback(`+ ${result.points.toLocaleString('en-US')} · ${result.word}`)
@@ -82,7 +88,7 @@ export function Arena() {
       case 'letters':
         setFeedback('Word not found.')
         animateFeedback(board.current, [
-          { boxShadow: '0 0 0 2px var(--color-action)' },
+          { boxShadow: '0 0 0 2px var(--color-urgent)' },
           { boxShadow: '0 0 0 2px transparent' },
         ])
         break
@@ -103,7 +109,7 @@ export function Arena() {
       if (event.target instanceof Element && event.target.closest('button:not([data-tile]), a')) return
       if (canSubmit) {
         event.preventDefault()
-        submitSelection()
+        submit()
       }
     } else if (event.key === '[' && playing) {
       event.preventDefault()
@@ -133,13 +139,13 @@ export function Arena() {
       <header className="arena-header">
         <div className="brand-line">
           <h1><Link className="wordmark brand-link" href="/" aria-label="Gramzy home">Gramzy</Link></h1>
-          <span className="demo-label">Solo practice</span>
+          <span className="demo-label">Online match</span>
           <button className="control" type="button" onClick={toggleSound} aria-label="Sound" aria-pressed={!muted}>
             {muted ? <VolumeX size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}
             <span>{muted ? 'Sound off' : 'Sound on'}</span>
           </button>
         </div>
-        <div className="clock-line">
+        {!inLobby ? <><div className="clock-line">
           <button className="control shuffle" type="button" onClick={() => changeTiles('shuffle')} disabled={!playing || tiles.length - selected.length < 2} aria-keyshortcuts="[" title="Shuffle ([)">
             <Shuffle size={16} aria-hidden="true" />
             <span>Shuffle</span>
@@ -147,22 +153,26 @@ export function Arena() {
           <time className={`timer tabular-nums${urgent ? ' timer-urgent' : ''}`} role="timer" aria-label={`${seconds} seconds remaining`} dateTime={`PT${seconds}S`}>{displayTime}</time>
           <span className={`time-track${urgent ? ' time-track-urgent' : ''}`} aria-hidden="true"><span style={{ width: `${seconds * 1000 / MATCH_DURATION_MS * 100}%` }} /></span>
         </div>
-        <div className="rival-line" aria-hidden="true" />
+        <div className="rival-line">
+          {!finished && opponent ? <span className="rival-name">{opponent.kind === 'computer' ? `${opponent.name} · Computer` : opponent.name}</span> : null}
+          <span className="rival-status" role="status">{playing && activity ? <span>Rival found a word!</span> : null}</span>
+        </div></> : null}
       </header>
 
-      {match.phase === 'finished' && showResult ? (
-        <PracticeResult
+      {inLobby ? (
+        <MatchLobby
+          queue={queue} connected={guest.connected} connectionLabel={guest.connectionLabel}
+          onSearch={() => { setFeedback(''); search() }} onCancel={cancel}
+        />
+      ) : match.phase === 'finished' && showResult && rivalResult ? (
+        <CompetitiveResult
           key={match.id}
-          result={match.result}
-          accepted={match.accepted}
-          letters={match.signature}
-          best={best}
-          newBest={newBest}
-          onReplay={() => {
-            setFeedback('')
-            prepare()
-            start()
-          }}
+          player={match}
+          rival={rivalResult.match}
+          outcome={rivalResult.outcome}
+          opponent={opponent ?? COMPUTER}
+          onReplay={() => { setFeedback(''); replay() }}
+          onLobby={returnToLobby}
         />
       ) : (
         <>
@@ -176,16 +186,16 @@ export function Arena() {
 
           <section className="play-area" aria-label="Word construction">
             <div className="feedback-line">
-              <p role="status">{finished ? 'Time’s up!' : match.phase === 'countdown' ? 'Round starting…' : feedback}</p>
+              <p role="status">{finished ? 'Time’s up!' : !guest.connected ? guest.connectionLabel : match.phase === 'countdown' ? 'Round starting…' : feedback}</p>
               <button className="control clear" type="button" onClick={() => changeTiles('clear')} disabled={!playing || !selected.length}>Clear</button>
             </div>
             <button
               className="action submit"
               type="button"
-              onClick={match.phase === 'ready' ? start : submitSelection}
-              disabled={match.phase !== 'ready' && !canSubmit}
+              onClick={submit}
+              disabled={!canSubmit}
             >
-              {match.phase === 'ready' || match.phase === 'idle' ? 'START ROUND' : 'ENTER WORD'}
+              Enter word
             </button>
             <div className="tile-board" style={{ gridTemplateColumns: `repeat(${TILE_COUNT}, minmax(0, 1fr))` }} ref={board} role="group" aria-label="Construction row above letter rack">
               {Array.from({ length: TILE_COUNT * 2 }, (_, position) => (

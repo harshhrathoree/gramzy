@@ -2,9 +2,37 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "gramzy",
   "compatibility_date": "2026-12-07",
+  "workers_dev": false,
+  "routes": [
+    {
+      "pattern": "gramzy.online",
+      "custom_domain": true
+    }
+  ],
   "assets": {
     "directory": "./out",
     "html_handling": "force-trailing-slash",
-    "not_found_handling": "404-page"
-  }
+    "not_found_handling": "404-page",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/guest-match"
+    ]
+  },
+  "main": "worker/index.ts",
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "GUEST_QUEUE",
+        "class_name": "GuestMatchmaker"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "guest-v1",
+      "new_sqlite_classes": [
+        "GuestMatchmaker"
+      ]
+    }
+  ]
 }

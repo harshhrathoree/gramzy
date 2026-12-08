@@ -15,7 +15,7 @@ Gramzy is a mobile-first, real-time competitive anagrams game for two players.
 - An accepted word can score only once per player per match.
 - The player with the higher score wins. Equal scores produce a draw.
 
-Solo practice gives players a fresh rack each round, a personal result and word review, and a practice best saved in their browser. The [Gramzy English lexicon](DICTIONARY.md) defines eligible words.
+The [Gramzy English lexicon](DICTIONARY.md) defines eligible words.
 
 The scoring table is configurable. Its initial values are:
 
@@ -28,7 +28,9 @@ The scoring table is configurable. Its initial values are:
 
 ## Matchmaking
 
-Search for a human opponent for up to 10 seconds. If nobody is available by the deadline, automatically assign a computer opponent and clearly identify it to the player.
+Search for a human opponent for up to 12 seconds. If nobody is available by the deadline, automatically assign a computer opponent and clearly identify it to the player.
+
+Guest matchmaking pairs the first two eligible arrivals. Each waiting guest keeps their original 12-second deadline. Hazel takes the open seat at expiry. The search shows an activity spinner and a cancel action. Guest and computer matches carry no competitive rating.
 
 ## Competitive suspense
 
@@ -39,7 +41,6 @@ Reveal both players’ complete match statistics after the match ends. Productio
 ## Future features
 
 - Google login and unique, case-insensitive public usernames.
-- Guest practice and a game lobby.
 - Global and weekly leaderboards, competitive ratings, and player profiles.
 - Match history and human and computer match statistics.
 - Rematches, followed by private friend matches in a later milestone.

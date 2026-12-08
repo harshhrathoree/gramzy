@@ -1,20 +1,30 @@
 # Proposed architecture
 
-The frontend is a static Next.js App Router export. The backend architecture below remains proposed and requires explicit approval before implementation.
+The frontend is a static Next.js App Router export. The approved guest multiplayer slice adds a Worker WebSocket endpoint and one Durable Object. The remaining backend services are proposals.
 
 ## Frontend
 
 Use the Next.js App Router with React, strict TypeScript, and Tailwind CSS. The public entry and route metadata are Server Components evaluated at build time. The arena is a Client Component for state, keyboard input, Web Animations, and Web Audio. Keep configuration and reusable game operations in framework-independent TypeScript. Adopt Zustand only if shared client state warrants it.
 
-Local practice uses a versioned [offline lexicon](DICTIONARY.md) and generated rack signatures. The homepage only imports the shared configuration. The game route loads the lexicon into one Set for expected constant-time membership checks. Rack generation uses a seeded shuffle and a precomputed quality table. Missed words are calculated once after expiry by enumerating the permutations of the six tiles and looking each up locally.
+Guest matches use a versioned [lexicon](DICTIONARY.md) and generated rack signatures. The homepage only imports the shared configuration. The authoritative match engine uses a Set for expected constant-time membership checks. Rack generation uses a seeded shuffle and a precomputed quality table. Missed words are calculated once after expiry by enumerating the permutations of the six tiles and looking each up locally.
 
 The framework-independent match functions advance idle → ready → countdown → playing → finished from supplied timestamps and enforce the deadline before awarding points. The client owns the clock, preferences, audio, and animations. Each tile has an independent ID, and each accepted word is keyed by its normalized spelling. Future online matches can use the same validation functions and dictionary version inside a Durable Object, supplying a server-owned rack, clock, and match state.
 
+## Guest multiplayer
+
+`/online/` uses a same-origin WebSocket at `/api/guest-match`. The Worker routes socket upgrades to one Durable Object for the guest preview. The object orders eligible search requests by server arrival, matches the first two, and keeps an unmatched request's original 12-second deadline. Timeout is evaluated before a new entrant can take an expired ticket. A connected guest can have one ticket or one active match. Cancel or disconnect removes a waiting ticket.
+
+The object owns the shared rack, start time, deadline, dictionary, and both score ledgers. A live snapshot includes the recipient’s own word ledger, rack, clock, and rival display identity. The rival receives only the generic accepted-word event. Full results are generated at or after the authoritative deadline. Browser reloads can resume an active seat using its server-issued, tab-scoped capability. This capability stays out of URLs and opponent messages. Finished matches are retained for two minutes to allow a short reconnect; they are not permanent match history.
+
+The Worker uses hibernatable WebSockets, persists the queue and private ledgers in the Durable Object’s SQLite-backed storage, and uses alarms for search timeouts, computer actions, result reveal, and retention. Server-created bot moves have fixed scheduled timestamps before the deadline. A late alarm may process a previously scheduled move but never accepts a new player submission after expiry. This preview uses a single coordination object and shared state snapshot. Queue sharding, per-match objects, accounts, ratings, and production load validation remain future work.
+
+To test locally, run `npm run build` and `npm run preview:cloudflare`, then open `http://localhost:8787/online/` in independent tabs or browser profiles. Next.js dev alone serves the frontend and does not run the Worker. `/online/` is the only play route. The lobby shows a spinner while the Worker owns the search deadline.
+
 ## Static export and discovery
 
-`next build` writes pre-rendered HTML and framework assets to `out/`. The public page includes instructions, canonical and social metadata, WebSite and WebApplication JSON-LD, and the only sitemap entry. The practice route sends a robots `noindex` meta directive. Crawlers can fetch that directive through the rules in `robots.txt`.
+`next build` writes pre-rendered HTML and framework assets to `out/`. The public page includes instructions, canonical and social metadata, WebSite and WebApplication JSON-LD, and the only sitemap entry. The guest match route sends a robots `noindex` meta directive. Crawlers can fetch that directive through the rules in `robots.txt`.
 
-Cloudflare maps directory-style URLs to exported index files and uses the exported 404 for unmatched paths. Keep request-time SSR, Server Actions, and dynamic Route Handlers out of the static deployment. Backend services require separate approval.
+Cloudflare maps directory-style URLs to exported index files and uses the exported 404 for unmatched paths. Keep request-time SSR, Server Actions, and dynamic Route Handlers out of the static deployment. Additional backend services require separate approval.
 
 ## Cloudflare services
 

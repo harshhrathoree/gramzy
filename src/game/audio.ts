@@ -1,6 +1,24 @@
 type Note = { hz: number; delay: number; duration: number; level: number }
 
 const cues = {
+  matchFound: [
+    { hz: 349, delay: 0, duration: .16, level: .05 },
+    { hz: 523, delay: .12, duration: .23, level: .055 },
+  ],
+  opponent: [{ hz: 310, delay: 0, duration: .07, level: .022 }],
+  victory: [
+    { hz: 523, delay: 0, duration: .26, level: .055 },
+    { hz: 659, delay: .115, duration: .28, level: .052 },
+    { hz: 784, delay: .225, duration: .34, level: .042 },
+  ],
+  defeat: [
+    { hz: 440, delay: 0, duration: .21, level: .046 },
+    { hz: 349, delay: .13, duration: .31, level: .045 },
+  ],
+  draw: [
+    { hz: 440, delay: 0, duration: .20, level: .044 },
+    { hz: 440, delay: .15, duration: .26, level: .042 },
+  ],
   select: [{ hz: 540, delay: 0, duration: .055, level: .036 }],
   remove: [{ hz: 360, delay: 0, duration: .062, level: .030 }],
   shuffle: [
@@ -36,6 +54,8 @@ export class RoundAudio {
   private context: AudioContext | undefined
   private volume: GainNode | undefined
   private muted = false
+  private revision = 0
+  private active = new Set<OscillatorNode>()
 
   unlock() {
     if (this.muted || !('AudioContext' in globalThis)) return undefined
@@ -59,7 +79,10 @@ export class RoundAudio {
   play(cue: SoundCue, gesture = false) {
     if (this.muted) return
     const pending = gesture ? this.unlock() : undefined
-    if (pending) void pending.then(() => this.schedule(cue)).catch(() => {})
+    const revision = this.revision
+    if (pending) void pending.then(() => {
+      if (revision === this.revision) this.schedule(cue)
+    }).catch(() => {})
     else this.schedule(cue)
   }
 
@@ -77,7 +100,9 @@ export class RoundAudio {
       envelope.gain.exponentialRampToValueAtTime(level, start + .009)
       envelope.gain.exponentialRampToValueAtTime(.001, start + duration)
       oscillator.connect(envelope).connect(volume)
+      this.active.add(oscillator)
       oscillator.onended = () => {
+        this.active.delete(oscillator)
         oscillator.disconnect()
         envelope.disconnect()
       }
@@ -86,7 +111,14 @@ export class RoundAudio {
     }
   }
 
+  stop() {
+    this.revision++
+    for (const oscillator of this.active) oscillator.stop()
+    this.active.clear()
+  }
+
   close() {
+    this.stop()
     if (this.context) void this.context.close().catch(() => {})
     this.context = undefined
     this.volume = undefined

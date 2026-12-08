@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { MATCH_DURATION_MS, MAX_WORD_LENGTH, MIN_WORD_LENGTH } from '../game/config'
+import { WordDemo } from '../WordDemo'
+import { MATCH_DURATION_MS, MATCHMAKING_TIMEOUT_MS, MAX_WORD_LENGTH, MIN_WORD_LENGTH, POINTS } from '../game/config'
 
 const title = 'Gramzy – Play Free Online Anagrams'
-const description = 'Play Gramzy’s free online anagrams game. Make as many English words as you can from six letters in sixty seconds and try to beat your practice best.'
+const description = 'Play free head-to-head anagrams on Gramzy. Build words from the same six letters as your rival in sixty seconds. No account needed.'
 
 export const metadata: Metadata = {
   title,
@@ -43,18 +44,54 @@ const structuredData = {
   ],
 }
 
+const matchSeconds = MATCH_DURATION_MS / 1000
+const fallbackSeconds = MATCHMAKING_TIMEOUT_MS / 1000
+
 export default function Home() {
   return (
-    <main className="entry mx-auto flex min-h-dvh w-full max-w-lg flex-col items-center justify-center text-center">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }} />
-      <h1 className="wordmark entry-mark">Gramzy</h1>
-      <p className="entry-line">Six letters. Sixty seconds. One winner.</p>
-      <Link className="action entry-action" href="/play/" prefetch={false}>Play anagrams</Link>
-      <section className="entry-guide" aria-labelledby="how-to-play">
-        <h2 id="how-to-play">How to play</h2>
-        <p>Tap tiles to build words of {MIN_WORD_LENGTH} to {MAX_WORD_LENGTH} letters. Submit as many as you can in {MATCH_DURATION_MS / 1000} seconds. Longer words score more.</p>
-        <p>Play solo with a fresh rack each round. Your practice best is saved in this browser.</p>
-      </section>
-    </main>
+    <div className="home-page">
+      <header className="home-masthead home-width">
+        <a href="/" className="wordmark home-brand" aria-label="Gramzy home">Gramzy<span aria-hidden="true">.</span></a>
+      </header>
+
+      <main>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }} />
+        <section className="home-hero home-width" aria-labelledby="home-title">
+          <WordDemo points={POINTS[MAX_WORD_LENGTH] ?? 0} />
+          <div className="hero-copy">
+            <h1 id="home-title">Six letters. Sixty seconds.</h1>
+            <p>Build words from the same six tiles as your rival. Highest score when time runs out wins.</p>
+            <div className="hero-play">
+              <Link className="action home-play" href="/online/?find=1" prefetch={false}>Find a Match <span aria-hidden="true">→</span></Link>
+              <span>No account needed</span>
+            </div>
+          </div>
+        </section>
+
+        <section className="home-guide" aria-label="Game rules and scoring">
+          <div>
+            <h2 id="how-to-play">How to play</h2>
+            <ol className="rules-list">
+              <li><h3>Meet your rival</h3><p>Join the queue. Hazel joins after {fallbackSeconds} seconds if no player is waiting.</p></li>
+              <li><h3>Make words</h3><p>Use the shared six letters to make unique {MIN_WORD_LENGTH}–{MAX_WORD_LENGTH}-letter words in {matchSeconds} seconds.</p></li>
+              <li><h3>See who won</h3><p>Your rival’s score stays hidden until time runs out.</p></li>
+            </ol>
+          </div>
+          <section className="home-scoring" aria-labelledby="scoring">
+            <h2 id="scoring">Scoring</h2>
+            <p>Longer words score more.</p>
+            <table>
+              <thead><tr><th scope="col">Word length</th><th scope="col">Points</th></tr></thead>
+              <tbody>
+                {Object.entries(POINTS).map(([length, points]) => (
+                  <tr key={length}><th scope="row">{length} letters</th><td className="tabular-nums">{points?.toLocaleString('en-US')}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        </section>
+      </main>
+
+    </div>
   )
 }
