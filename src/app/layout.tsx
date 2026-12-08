@@ -5,8 +5,8 @@ import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
 import './globals.css'
 
-const title = 'Gramzy – Free Multiplayer Anagrams Game'
-const description = 'Play Gramzy, a free online anagrams game. Make words from the same six letters as your rival in 60 seconds. No account needed.'
+const title = 'Gramzy – Free Multiplayer Anagrams Game | Play Online With Friends'
+const description = 'Play Gramzy, a fast-paced free multiplayer anagram game. Unscramble six shared letters against rivals or friends in 60 seconds. No account needed.'
 const shareImageUrl = 'https://gramzy.online/gramzy-preview.jpg'
 const shareImage = {
   url: shareImageUrl,
@@ -22,8 +22,23 @@ export const metadata: Metadata = {
   applicationName: 'Gramzy',
   title: { default: title, template: '%s | Gramzy' },
   description,
+  keywords: [
+    'multiplayer anagrams',
+    'anagram game online',
+    'word scramble multiplayer',
+    'play anagrams with friends',
+    '6 letter anagrams',
+    'competitive word games',
+    'free online anagram game',
+    'pvp word game',
+    'word race online',
+    'real time word battle',
+  ],
+  authors: [{ name: 'Gramzy' }],
+  category: 'Game',
   openGraph: {
     type: 'website',
+    locale: 'en_US',
     url: '/',
     siteName: 'Gramzy',
     title,
@@ -38,9 +53,12 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: '/favicon.svg', type: 'image/svg+xml' },
+      { url: '/favicon.ico', sizes: '48x48' },
+      { url: '/favicon-48x48.png', type: 'image/png', sizes: '48x48' },
       { url: '/icon-192.png', type: 'image/png', sizes: '192x192' },
+      { url: '/favicon.svg', type: 'image/svg+xml' },
     ],
+    shortcut: '/favicon.ico',
     apple: { url: '/apple-touch-icon.png', sizes: '180x180' },
   },
 }
