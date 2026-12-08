@@ -1,0 +1,34 @@
+# Gramzy
+
+> Gramzy is a free, real-time competitive multiplayer six-letter anagram game playable in any modern web browser without registration or downloads.
+
+## Overview
+
+- **Website**: https://gramzy.online
+- **Tagline**: Six letters. Sixty seconds. One winner.
+- **Category**: Word Game, Multiplayer Puzzle, Anagrams
+- **Platform**: Web browsers (Mobile, Tablet, Desktop)
+- **Cost**: 100% Free (No paywalls, no signup required)
+
+## Game Rules & Mechanics
+
+- **Shared Letter Rack**: All players in a match receive the exact same 6 jumbled letter tiles.
+- **Round Duration**: 60 seconds per round.
+- **Word Construction**: Construct unique English words between 3 and 6 letters using the available rack tiles. Each tile can only be used once per word.
+- **Scoring Table**:
+  - 3-letter word: 100 points
+  - 4-letter word: 400 points
+  - 5-letter word: 800 points
+  - 6-letter word (Full anagram): 1,400 points
+- **Competitive Suspense**: Rival scores and submitted words are strictly hidden during active play. Players receive only subtle real-time notifications when a rival finds a word. Complete statistics and missed anagram possibilities are revealed at the end of the round.
+
+## Game Modes
+
+- **Public 1v1 Matchmaking** (`/play/`): Real-time public queue pairing arrivals in FIFO order. If no human opponent is found within 22 seconds, a computer opponent (Hazel) is assigned.
+- **Private Friend Rooms** (`/play/friends/`): Unlisted custom rooms supporting 2 to 6 players with shareable room codes and invite links. The host starts the synchronized round when ready.
+
+## Technical Architecture
+
+- **Frontend**: Next.js App Router (Static Export), TypeScript, Tailwind CSS.
+- **Backend**: Cloudflare Workers with Durable Objects for authoritative WebSocket matchmaking and room synchronization.
+- **Lexicon**: Authoritative, curated 14,466-word English lexicon.

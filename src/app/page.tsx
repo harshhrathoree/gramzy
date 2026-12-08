@@ -143,6 +143,32 @@ export default function Home() {
           </ol>
         </section>
 
+        <section className="home-info home-width" aria-labelledby="features-title">
+          <h2 id="features-title">Game mechanics &amp; scoring</h2>
+          <div className="info-grid">
+            <article className="info-card">
+              <h3>Scoring system</h3>
+              <p>Points scale with word length. Every valid word you form from your six rack tiles rewards quick thinking:</p>
+              <ul className="scoring-table">
+                <li><span>3 Letters</span><strong>{POINTS[3]?.toLocaleString('en-US') ?? 100} pts</strong></li>
+                <li><span>4 Letters</span><strong>{POINTS[4]?.toLocaleString('en-US') ?? 400} pts</strong></li>
+                <li><span>5 Letters</span><strong>{POINTS[5]?.toLocaleString('en-US') ?? 800} pts</strong></li>
+                <li><span>6 Letters (Full anagram)</span><strong>{POINTS[6]?.toLocaleString('en-US') ?? 1400} pts</strong></li>
+              </ul>
+            </article>
+
+            <article className="info-card">
+              <h3>Competitive suspense</h3>
+              <p>Keep your focus sharp. Your rival&rsquo;s score, word count, and submissions remain hidden until the round ends. Subtle live activity cues alert you whenever an opponent scores.</p>
+            </article>
+
+            <article className="info-card">
+              <h3>Two multiplayer modes</h3>
+              <p>Jump into 1v1 public matchmaking with instant pairing, or create a private room with a custom room code to play with up to five friends simultaneously.</p>
+            </article>
+          </div>
+        </section>
+
         <section className="home-faq home-width" aria-labelledby="faq-title">
           <h2 id="faq-title">Frequently asked questions</h2>
           <div className="faq-grid">
@@ -165,6 +191,14 @@ export default function Home() {
           </div>
         </section>
       </main>
+
+      <footer className="home-footer home-width">
+        <p className="footer-brand">Gramzy · Six letters. Sixty seconds. One winner.</p>
+        <nav className="footer-nav" aria-label="Footer navigation">
+          <Link href="/play/?find=1">Play Public Match</Link>
+          <Link href="/play/friends/">Play with Friends</Link>
+        </nav>
+      </footer>
     </div>
   )
 }

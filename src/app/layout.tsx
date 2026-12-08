@@ -7,14 +7,14 @@ import './globals.css'
 
 const title = 'Gramzy – Free Multiplayer Anagrams Game | Play Online With Friends'
 const description = 'Play Gramzy, a fast-paced free multiplayer anagram game. Unscramble six shared letters against rivals or friends in 60 seconds. No account needed.'
-const shareImageUrl = 'https://gramzy.online/gramzy-preview.jpg'
+const shareImageUrl = 'https://gramzy.online/share.png'
 const shareImage = {
   url: shareImageUrl,
   secureUrl: shareImageUrl,
   width: 1200,
   height: 630,
-  type: 'image/jpeg',
-  alt: 'Gramzy wordmark and six golden letter tiles on forest green',
+  type: 'image/png',
+  alt: 'Gramzy – Free Real-Time Multiplayer Six-Letter Anagram Game',
 }
 
 export const metadata: Metadata = {
@@ -49,7 +49,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title,
     description,
-    images: [{ url: shareImage.url, alt: shareImage.alt }],
+    images: [{ url: shareImage.url, alt: shareImage.alt, width: 1200, height: 630 }],
   },
   icons: {
     icon: [

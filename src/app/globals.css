@@ -773,9 +773,67 @@ a { text-decoration: none; }
   font-size: 14px;
 }
 
+.home-info {
+  width: min(calc(100% - 48px), 980px);
+  margin: 0 auto 48px;
+}
+.home-info h2 {
+  text-align: center;
+  font: 400 clamp(24px, 3.5vw, 34px)/1.1 var(--font-serif);
+  letter-spacing: -.035em;
+  margin-bottom: 22px;
+}
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: clamp(12px, 2vw, 20px);
+}
+.info-card {
+  padding: clamp(18px, 2.5vw, 24px);
+  border: 1px solid var(--color-rule);
+  border-radius: 8px;
+  background: var(--color-ivory);
+  text-align: start;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.info-card h3 {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--color-arena);
+  margin: 0;
+}
+.info-card p {
+  color: var(--color-secondary);
+  line-height: 1.5;
+  margin: 0;
+  font-size: 14px;
+}
+.scoring-table {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  border-top: 1px solid var(--color-rule);
+  padding-top: 8px;
+}
+.scoring-table li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--color-secondary);
+}
+.scoring-table li strong {
+  color: var(--color-arena);
+  font-weight: 700;
+}
+
 .home-faq {
   width: min(calc(100% - 48px), 980px);
-  margin: 0 auto 60px;
+  margin: 0 auto 52px;
 }
 .home-faq h2 {
   text-align: center;
@@ -809,6 +867,31 @@ a { text-decoration: none; }
   line-height: 1.5;
   margin: 10px 0 0;
   font-size: 14px;
+}
+
+.home-footer {
+  border-top: 1px solid var(--color-rule);
+  padding-block: 28px 40px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  color: var(--color-secondary);
+  font-size: 14px;
+}
+.footer-brand { margin: 0; font-weight: 500; }
+.footer-nav {
+  display: flex;
+  gap: 20px;
+}
+.footer-nav a {
+  color: var(--color-arena);
+  font-weight: 600;
+}
+.footer-nav a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 @media (max-width: 700px) {
