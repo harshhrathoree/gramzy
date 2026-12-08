@@ -12,8 +12,9 @@ type RoundSnapshot = {
 }
 
 export type ClientMessage =
-  | { type: 'HELLO'; token?: string; create?: boolean }
+  | { type: 'HELLO'; token?: string; create?: boolean; name?: string }
   | { type: 'JOIN' | 'CANCEL' | 'LEAVE' | 'START_FRIEND_ROUND' }
+  | { type: 'SET_NAME'; name: string }
   | { type: 'SUBMIT'; matchId: string; requestId: string; tiles: number[] }
 
 export type ServerMessage =

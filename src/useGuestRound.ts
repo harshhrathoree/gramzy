@@ -14,6 +14,7 @@ import { activeGuest, forgetActiveGuest, friendHostToken, rememberActiveGuest, r
 
 const SESSION_KEY = 'gramzy.guest-session.v1'
 const SOUND_KEY = 'gramzy.sound'
+const PLAYER_NAME_KEY = 'gramzy.player-name'
 
 type GuestResult = { match: Extract<Match, { phase: 'finished' }>; outcome: ReturnType<typeof decideOutcome> }
 type FriendLobby = Extract<ServerMessage, { type: 'FRIEND_LOBBY' }>
@@ -50,6 +51,7 @@ export function useGuestRound(
   const [friendError, setFriendError] = useState<FriendError>()
   const [friendCount, setFriendCount] = useState<number>()
   const [friendStandings, setFriendStandings] = useState<FriendStanding[]>()
+  const [playerName, setPlayerNameState] = useState<string>(() => readStorage('local', PLAYER_NAME_KEY) ?? '')
 
   const liveResult = useRef<GuestResult | null>(null)
   const activityUntil = useRef(0)
@@ -172,6 +174,10 @@ export function useGuestRound(
       setFriendLobby(message)
       setConnected(true)
       setConnectionLabel('')
+      const you = message.players.find(p => p.you)
+      if (you && !playerName) {
+        setPlayerNameState(you.player.name)
+      }
       return
     }
     if (message.type === 'IDLE' || message.type === 'SEARCHING' || message.type === 'MATCH' || message.type === 'FRIEND_MATCH' || message.type === 'RESULT') {
@@ -300,12 +306,15 @@ export function useGuestRound(
     const url = new URL(location.href)
     const roomParam = friends ? url.searchParams.get('room') : null
     if (friends && roomParam === null) {
-      url.searchParams.set('room', crypto.randomUUID())
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+      const randomBytes = crypto.getRandomValues(new Uint8Array(6))
+      const code = Array.from(randomBytes, (b) => chars[b % chars.length]).join('')
+      url.searchParams.set('room', code)
       url.searchParams.set('create', '1')
       history.replaceState(history.state, '', url.pathname + url.search + url.hash)
     }
     const room = friends ? url.searchParams.get('room')?.toLowerCase() : undefined
-    if (friends && (!room || !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(room))) {
+    if (friends && (!room || !/^(?:[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}|[a-z0-9_-]{4,16})$/i.test(room))) {
       const invalid = requestAnimationFrame(() => setFriendError('closed'))
       return () => cancelAnimationFrame(invalid)
     }
@@ -328,7 +337,13 @@ export function useGuestRound(
       socket.current = connection
       connection.onopen = () => {
         delay = 500
-        connection.send(JSON.stringify({ type: 'HELLO', token: sessionToken.current, create: room ? creatingRoom.current : undefined } satisfies ClientMessage))
+        const savedName = readStorage('local', PLAYER_NAME_KEY)
+        connection.send(JSON.stringify({
+          type: 'HELLO',
+          token: sessionToken.current,
+          create: room ? creatingRoom.current : undefined,
+          name: savedName || undefined,
+        } satisfies ClientMessage))
       }
       connection.onmessage = (event) => {
         if (!closed && socket.current === connection) onMessage(JSON.parse(event.data) as ServerMessage)
@@ -430,9 +445,19 @@ export function useGuestRound(
     send({ type: 'START_FRIEND_ROUND' })
   }
 
+  function changeName(nextName: string) {
+    const trimmed = nextName.slice(0, 24)
+    setPlayerNameState(trimmed)
+    saveStorage('local', PLAYER_NAME_KEY, trimmed)
+    if (trimmed.trim().length > 0) {
+      send({ type: 'SET_NAME', name: trimmed.trim() })
+    }
+  }
+
   return {
     match, seconds, countdown, showResult, muted, edit, submit, toggleSound,
     queue, activity, rivalResult, search, cancel, friendId, friendLobby, friendError, friendCount, friendStandings, startFriends,
+    playerName, changeName,
     replay: search, returnToLobby: () => { if (send({ type: 'LEAVE' })) resetRound() }, intro, opponent, pending, connected, connectionLabel,
   }
 }

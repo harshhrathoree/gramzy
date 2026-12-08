@@ -43,7 +43,18 @@ export class FriendRoom extends DurableObject {
     const member = room.members.get(token)
     if (!member) return
 
-    if (message.type === 'START_FRIEND_ROUND' && room.phase === 'lobby' && room.host === token) {
+    if (message.type === 'SET_NAME' && room.phase === 'lobby') {
+      const cleanName = message.name.trim().slice(0, 24)
+      if (cleanName.length > 0) {
+        member.player = {
+          name: cleanName,
+          initial: cleanName[0]?.toUpperCase() ?? 'G',
+          kind: 'guest',
+        }
+        this.persist(room)
+        this.broadcast(room, now)
+      }
+    } else if (message.type === 'START_FRIEND_ROUND' && room.phase === 'lobby' && room.host === token) {
       const connected = this.sockets()
       if (connected.size < 2) return
       const id = crypto.randomUUID()
@@ -110,7 +121,16 @@ export class FriendRoom extends DurableObject {
 
     const token = existing && message.token ? message.token : crypto.randomUUID()
     const next: Room = room ?? { phase: 'lobby', members: new Map(), host: token, expiresAt: now + LOBBY_LIFETIME_MS }
-    if (!existing) next.members.set(token, { player: guestIdentity(token) })
+    const customName = message.name?.trim().slice(0, 24)
+    const initialPlayer: GuestIdentity = customName && customName.length > 0
+      ? { name: customName, initial: customName[0]?.toUpperCase() ?? 'G', kind: 'guest' }
+      : guestIdentity(token)
+    if (!existing) {
+      next.members.set(token, { player: initialPlayer })
+    } else if (customName && next.phase === 'lobby') {
+      const currentMember = next.members.get(token)
+      if (currentMember) currentMember.player = initialPlayer
+    }
     const oldSocket = this.sockets().get(token)
     if (oldSocket && oldSocket !== socket) {
       oldSocket.serializeAttachment(null)

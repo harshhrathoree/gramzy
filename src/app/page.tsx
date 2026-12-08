@@ -57,9 +57,27 @@ export default function Home() {
         <section className="home-guide" aria-labelledby="how-to-play">
           <h2 id="how-to-play">How to play</h2>
           <ol className="rules-list">
-            <li><h3>Meet your rival</h3><p>Find a match and you’ll see who you’re playing before the round starts.</p></li>
-            <li><h3>Make words</h3><p>Use the shared six letters to make unique {MIN_WORD_LENGTH}–{MAX_WORD_LENGTH}-letter words in {matchSeconds} seconds.</p></li>
-            <li><h3>See who won</h3><p>Your rival’s score stays hidden until time runs out.</p></li>
+            <li className="rule-box">
+              <span className="rule-step" aria-hidden="true">1</span>
+              <div>
+                <h3>Meet your rival</h3>
+                <p>Find a match and you’ll see who you’re playing before the round starts.</p>
+              </div>
+            </li>
+            <li className="rule-box">
+              <span className="rule-step" aria-hidden="true">2</span>
+              <div>
+                <h3>Make words</h3>
+                <p>Use the shared six letters to make unique {MIN_WORD_LENGTH}–{MAX_WORD_LENGTH}-letter words in {matchSeconds} seconds.</p>
+              </div>
+            </li>
+            <li className="rule-box">
+              <span className="rule-step" aria-hidden="true">3</span>
+              <div>
+                <h3>See who won</h3>
+                <p>Your rival’s score stays hidden until time runs out.</p>
+              </div>
+            </li>
           </ol>
         </section>
       </main>

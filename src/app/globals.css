@@ -40,9 +40,22 @@ a { text-decoration: none; }
   max-width: 680px;
   min-height: 100dvh;
   display: grid;
-  grid-template-rows: auto minmax(148px, 1fr) auto;
-  padding-block: max(8px, env(safe-area-inset-top)) calc(clamp(28px, 4.5dvh, 38px) + env(safe-area-inset-bottom));
+  grid-template-rows: auto minmax(120px, 1fr) auto;
+  padding-block: max(8px, env(safe-area-inset-top)) calc(clamp(52px, 8.5dvh, 80px) + env(safe-area-inset-bottom));
   padding-inline: max(clamp(12px, 4vw, 32px), env(safe-area-inset-left)) max(clamp(12px, 4vw, 32px), env(safe-area-inset-right));
+}
+
+@media (max-width: 640px) {
+  .arena {
+    padding-block: max(8px, env(safe-area-inset-top)) calc(clamp(58px, 10dvh, 92px) + env(safe-area-inset-bottom));
+  }
+  .score-panel {
+    min-height: 104px;
+    padding: 6px;
+  }
+  .score-value {
+    font-size: clamp(48px, 12vw, 64px);
+  }
 }
 
 .brand-line, .clock-line {
@@ -409,15 +422,208 @@ a { text-decoration: none; }
 .home-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .home-actions .friends-action { background: var(--color-ivory); color: var(--color-arena); border: 1px solid var(--color-rule); border-bottom-width: 3px; }
 .home-actions .friends-action:hover { background: var(--color-pocket); }
-.friend-room { gap: 8px; }
-.friend-list, .friend-invite { width: 100%; text-align: start; }
+.friend-room {
+  width: min(100%, 420px);
+  gap: 14px;
+}
+.friend-room-header { text-align: center; }
+.friend-room-tag {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+  color: var(--color-secondary);
+}
+.friend-room-code {
+  font: 400 clamp(28px, 8vw, 42px)/1 var(--font-serif);
+  letter-spacing: .08em;
+  color: var(--color-arena);
+  margin-top: 2px;
+}
+
+.friend-share-box {
+  display: flex;
+  width: 100%;
+  border: 1px solid var(--color-rule);
+  border-radius: 6px;
+  background: var(--color-ivory);
+  overflow: hidden;
+}
+.friend-share-box input {
+  min-width: 0;
+  flex: 1;
+  padding: 11px 13px;
+  border: none;
+  background: transparent;
+  font-size: 13px;
+  color: var(--color-secondary);
+  text-overflow: ellipsis;
+}
+.friend-share-box input:focus { outline: none; }
+.friend-copy-btn {
+  padding-inline: 16px;
+  background: var(--color-arena);
+  color: var(--color-ivory);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  border: none;
+  transition: background 120ms ease;
+  white-space: nowrap;
+}
+.friend-copy-btn:hover { background: var(--color-slot); }
+.friend-share-hint {
+  font-size: 13px;
+  color: var(--color-secondary);
+  text-align: center;
+  margin: 0;
+  line-height: 1.4;
+}
+
+.friend-field-group {
+  width: 100%;
+  text-align: start;
+  display: grid;
+  gap: 5px;
+}
+.friend-field-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-secondary);
+}
+.friend-name-input {
+  width: 100%;
+  padding: 10px 13px;
+  font-size: 15px;
+  font-weight: 600;
+  border: 1px solid var(--color-rule);
+  border-radius: 6px;
+  background: var(--color-ivory);
+  color: var(--color-arena);
+}
+.friend-name-input:focus {
+  outline: 2px solid var(--color-arena);
+  outline-offset: 1px;
+}
+
+.friend-players-section {
+  width: 100%;
+  text-align: start;
+  border: 1px solid var(--color-rule);
+  border-radius: 6px;
+  background: var(--color-ivory);
+  padding: 12px 14px;
+}
+.friend-players-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-secondary);
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-rule);
+}
+.friend-player-count { font-variant-numeric: tabular-nums; }
+.friend-players-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.friend-player-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 8px;
+}
+.friend-player-item + .friend-player-item {
+  border-top: 1px solid var(--color-rule);
+}
+.friend-player-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-arena);
+  min-width: 0;
+}
+.friend-player-indicator {
+  color: var(--color-tile-edge);
+  font-size: 11px;
+  flex-shrink: 0;
+}
+.friend-player-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.friend-badges {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.friend-badge {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  padding: 2px 6px;
+  border-radius: 3px;
+  text-transform: uppercase;
+}
+.friend-badge.host {
+  background: var(--color-pocket);
+  color: var(--color-arena);
+  border: 1px solid var(--color-rule);
+}
+.friend-badge.you {
+  background: var(--color-tile);
+  color: var(--color-slot);
+  border-bottom: 1px solid var(--color-tile-edge);
+}
+.friend-badge.away {
+  background: #e5e7eb;
+  color: #6b7280;
+}
+
+.friend-action-area {
+  width: 100%;
+}
+.friend-start-btn {
+  width: 100%;
+  min-height: 50px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: .06em;
+}
+.friend-lobby-hint {
+  font-size: 13px;
+  color: var(--color-secondary);
+  text-align: center;
+  margin: 8px 0 0;
+}
+.friend-leave-link {
+  margin-top: 2px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-size: 13px;
+}
+.friend-error-panel {
+  width: 100%;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  padding: 16px;
+  border: 1px solid var(--color-rule);
+  border-radius: 6px;
+  background: var(--color-ivory);
+}
+
+.friend-list { width: 100%; text-align: start; }
 .friend-list > li { padding: 7px 0; border-bottom: 1px solid var(--color-rule); }
-.friend-room .friend-list > li, .friend-standings summary { display: flex; justify-content: space-between; gap: 12px; }
-.friend-room .friend-list > li > span:last-child { color: var(--color-secondary); font-size: 14px; }
-.friend-invite { display: grid; gap: 4px; font-size: 14px; }
-.friend-invite input { min-width: 0; width: 100%; padding: 10px; border: 1px solid var(--color-rule); border-radius: 4px; background: var(--color-ivory); }
-.friend-copy { text-decoration: underline; text-underline-offset: 4px; }
-.friend-copy-status { min-height: 18px; color: var(--color-secondary); font-size: 13px; }
 .friend-standings { margin-bottom: 20px; }
 .friend-standings summary { min-height: 44px; align-items: center; cursor: pointer; }
 .friend-standings details > p { color: var(--color-secondary); font-size: 14px; }
@@ -505,19 +711,58 @@ a { text-decoration: none; }
 }
 
 .home-guide {
-  width: min(calc(100% - 40px), 460px);
-  margin: 0 auto 40px;
-  padding: clamp(20px, 3vw, 32px);
-  border: 1px solid var(--color-rule);
-  border-radius: 7px;
-  background: var(--color-ivory);
+  width: min(calc(100% - 48px), 980px);
+  margin: 10px auto 48px;
 }
-.home-guide h2 { text-align: center; font: 400 clamp(24px, 2.4vw, 30px)/1.08 var(--font-serif); letter-spacing: -.035em; }
-.rules-list { list-style: decimal; padding-inline-start: 1.2em; margin-top: 12px; }
-.rules-list li { padding: 0 0 8px 3px; }
-.rules-list li::marker { color: var(--color-tile-edge); font-weight: 700; }
-.rules-list h3 { font-size: 16px; font-weight: 700; }
-.rules-list p { color: var(--color-secondary); line-height: 1.45; margin-top: 3px; max-width: 44ch; font-size: 14px; }
+.home-guide h2 {
+  text-align: center;
+  font: 400 clamp(28px, 4vw, 38px)/1.1 var(--font-serif);
+  letter-spacing: -.035em;
+  margin-bottom: 22px;
+}
+.rules-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: clamp(12px, 2vw, 20px);
+}
+.rule-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: clamp(18px, 2.5vw, 24px);
+  border: 1px solid var(--color-rule);
+  border-radius: 8px;
+  background: var(--color-ivory);
+  text-align: start;
+}
+.rule-step {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 5px;
+  background: var(--color-tile);
+  border-bottom: 2px solid var(--color-tile-edge);
+  color: var(--color-slot);
+  font: 400 18px/1 var(--font-serif);
+  flex-shrink: 0;
+}
+.rule-box h3 {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--color-arena);
+  margin: 0 0 6px;
+}
+.rule-box p {
+  color: var(--color-secondary);
+  line-height: 1.5;
+  margin: 0;
+  font-size: 14px;
+}
 @media (max-width: 700px) {
   .home-width { width: calc(100% - 36px); }
   .home-masthead { min-height: 62px; font-size: 14px; }

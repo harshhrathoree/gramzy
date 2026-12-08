@@ -145,7 +145,8 @@ export function Arena({ friends = false }: { friends?: boolean }) {
 
       {inLobby ? (
         friends ? <FriendLobby room={guest.friendId} lobby={guest.friendLobby} error={guest.friendError}
-          connected={guest.connected} connectionLabel={guest.connectionLabel} onStart={guest.startFriends} /> :
+          connected={guest.connected} connectionLabel={guest.connectionLabel}
+          playerName={guest.playerName} onChangeName={guest.changeName} onStart={guest.startFriends} /> :
         <MatchLobby
           queue={queue} connected={guest.connected} connectionLabel={guest.connectionLabel}
           onSearch={() => { setFeedback(null); search() }} onCancel={cancel}
